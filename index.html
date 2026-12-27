@@ -106,11 +106,14 @@ dialog.full[open]{display:flex;flex-direction:column}
 .dfoot .btn{width:100%;max-width:604px;margin:0 auto;display:flex;min-height:58px;font-size:20px}
 .field{display:flex;flex-direction:column;gap:6px}
 .field label,.flabel{font-weight:700;font-size:16px}
-.field input,.field textarea{width:100%;min-height:54px;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--card);font-size:18px}
+.field input,.field textarea,.field select{width:100%;min-height:54px;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:18px}
+.field select{-webkit-appearance:none;appearance:none;padding-right:44px}
+.sel{position:relative}
+.sel::after{content:"";position:absolute;right:18px;top:50%;width:10px;height:10px;border-right:2.5px solid var(--muted);border-bottom:2.5px solid var(--muted);transform:translateY(-70%) rotate(45deg);pointer-events:none}
 .field input[type=date]{display:block;min-width:0;max-width:100%;-webkit-appearance:none;appearance:none}
 .field input::-webkit-date-and-time-value{text-align:left}
 .field textarea{min-height:110px;resize:vertical;line-height:1.4}
-.field input:focus,.field textarea:focus{border-color:var(--jade);outline:none}
+.field input:focus,.field textarea:focus,.field select:focus{border-color:var(--jade);outline:none}
 .pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
 .pair>*{min-width:0}
 .money{position:relative}
@@ -159,7 +162,16 @@ dialog.full[open]{display:flex;flex-direction:column}
     <p class="err" id="f-err" hidden></p>
     <div class="field">
       <label for="f-place">Where you got it</label>
-      <input id="f-place" type="text" autocomplete="off" autocapitalize="sentences" placeholder="Estate sale on Ridge Road" maxlength="120">
+      <div class="sel"><select id="f-place">
+        <option value="">Choose one</option>
+        <option>Estate Sale</option>
+        <option>Online Sale</option>
+        <option>Yard Sale</option>
+        <option>Found</option>
+        <option>Other</option>
+      </select></div>
+      <label class="sr" for="f-place-other">Describe where you got it</label>
+      <input id="f-place-other" type="text" autocomplete="off" autocapitalize="sentences" placeholder="Type where you got it" maxlength="120" hidden>
     </div>
     <div class="field">
       <label for="f-notes">Notes</label>
@@ -325,9 +337,9 @@ function processPhoto(file){
 /* ---------- list ---------- */
 var items=[];
 function exampleRows(){var d=new Date(),day=function(n){var x=new Date(d);x.setDate(x.getDate()-n);return dayStr(x)};
-  return[{name:'Oak washstand',priceCents:4500,date:day(2),place:'Estate sale on Ridge Road'},
-         {name:'Jadeite mixing bowls, set of 3',priceCents:2800,date:day(9),place:'Saturday flea market'},
-         {name:'Enamel bread box',priceCents:1200,date:day(20),place:'Yard sale'}]}
+  return[{name:'Oak washstand',priceCents:4500,date:day(2),place:'Estate Sale'},
+         {name:'Jadeite mixing bowls, set of 3',priceCents:2800,date:day(9),place:'Online Sale'},
+         {name:'Enamel bread box',priceCents:1200,date:day(20),place:'Yard Sale'}]}
 function byId(id){return items.filter(function(i){return i.id===id})[0]}
 function sortItems(){items.sort(function(a,b){return a.date===b.date?(b.createdAt||0)-(a.createdAt||0):(a.date<b.date?1:-1)})}
 function renderList(){
@@ -393,15 +405,23 @@ function openForm(item,restore){
   $('f-name').value=item?item.name:'';
   $('f-price').value=item&&item.priceCents?(item.priceCents/100).toFixed(2):'';
   $('f-date').value=item?item.date:todayStr();
-  $('f-place').value=item?(item.place||''):'';
+  setPlace(item?item.place:'');
   $('f-notes').value=item?(item.notes||''):'';
   if(restore){['name','price','date','place','notes'].forEach(function(k){if(typeof restore[k]==='string')$('f-'+k).value=restore[k]});
+    if(typeof restore.placeOther==='string')$('f-place-other').value=restore.placeOther;$('f-place-other').hidden=$('f-place').value!=='Other';
     draft.dateEdited=!!restore.dateEdited||!!item;draft.dirty=true}
   showErr('f-err','');showErr('f-photo-err','');$('f-save').disabled=false;
   renderDraftPhotos();
   if(!formDlg.open)formDlg.showModal();
   formDlg.querySelector('.dbody').scrollTop=0;
 }
+var PLACES=['Estate Sale','Online Sale','Yard Sale','Found'];
+function setPlace(p){var sel=$('f-place'),o=$('f-place-other');p=p||'';
+  if(!p){sel.value='';o.value='';o.hidden=true}
+  else if(PLACES.indexOf(p)>=0){sel.value=p;o.value='';o.hidden=true}
+  else{sel.value='Other';o.value=p==='Other'?'':p;o.hidden=false}}
+function getPlace(){var v=$('f-place').value;if(v!=='Other')return v;return $('f-place-other').value.trim()||'Other'}
+$('f-place').addEventListener('change',function(){var o=$('f-place-other');o.hidden=this.value!=='Other';if(!o.hidden)o.focus()});
 function renderDraftPhotos(){
   var box=$('f-photos');box.hidden=!draft.photos.length;
   box.innerHTML=draft.photos.map(function(p,i){return'<div class="ph"><img src="'+esc(p.thumb)+'" alt="Photo '+(i+1)+'"><button type="button" data-rm="'+esc(p.id)+'" aria-label="Remove photo '+(i+1)+'">&times;</button></div>'}).join('');
@@ -420,7 +440,7 @@ function addFiles(input){
     if(d===draft)showErr('f-photo-err','That photo could not be read. Try adding it again.')})})},Promise.resolve());
 }
 $('f-lib').addEventListener('change',function(){addFiles(this)});
-['f-name','f-price','f-place','f-notes'].forEach(function(id){$(id).addEventListener('input',function(){if(draft)draft.dirty=true;showErr('f-err','')})});
+['f-name','f-price','f-place','f-place-other','f-notes'].forEach(function(id){$(id).addEventListener('input',function(){if(draft)draft.dirty=true;showErr('f-err','')})});
 $('f-date').addEventListener('input',function(){if(draft){draft.dirty=true;draft.dateEdited=true}});
 
 function closeForm(){draft=null;if(formDlg.open)formDlg.close()}
@@ -439,7 +459,7 @@ $('f-save').addEventListener('click',function(){
   showErr('f-err','');
   var now=Date.now(),isNew=!d.id,id=d.id||uid(),prev=items.filter(function(i){return i.id===id})[0];
   var date=$('f-date').value;if(!parseDay(date)||(isNew&&!d.dateEdited))date=todayStr();
-  var item={id:id,name:name||'Untitled find',priceCents:cents,date:date,place:$('f-place').value.trim(),notes:$('f-notes').value.trim(),geo:prev&&prev.geo||null,
+  var item={id:id,name:name||'Untitled find',priceCents:cents,date:date,place:getPlace(),notes:$('f-notes').value.trim(),geo:prev&&prev.geo||null,
     photos:d.photos.map(function(p){return{id:p.id,thumb:p.thumb}}),createdAt:prev?prev.createdAt:now,updatedAt:now};
   var fresh=d.photos.filter(function(p){return p.buf}).map(function(p){return{id:p.id,itemId:id,type:p.type,buf:p.buf}});
   $('f-save').disabled=true;
@@ -527,7 +547,7 @@ $('addBtn').addEventListener('click',function(){openForm(null)});
 /* ---------- start ---------- */
 function snapshot(){return{
   q:$('q').value,detail:detailId,
-  form:draft?{id:draft.id,name:$('f-name').value,price:$('f-price').value,date:$('f-date').value,dateEdited:draft.dateEdited,place:$('f-place').value,notes:$('f-notes').value}:null}}
+  form:draft?{id:draft.id,name:$('f-name').value,price:$('f-price').value,date:$('f-date').value,dateEdited:draft.dateEdited,place:$('f-place').value,placeOther:$('f-place-other').value,notes:$('f-notes').value}:null}}
 function start(saved){
   saved=saved||{};
   openDB().then(function(d){db=d},function(){db=null;
