@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Peavine Local JNKN</title>
-<meta name="claude:search" content="A phone-sized log for a vintage and antique reselling booth. Add each purchase with photos, the price paid, the date, where it was bought and notes, then browse, search, share, edit or delete entries. Purchases are listed with thumbnail photos and manila price tags on a pale green background. Also called an inventory tracker or buy log for antiques, flea market finds and junkin'.">
+<meta name="claude:search" content="A phone-sized log for a vintage and antique reselling booth. Add each item with photos, what it cost or that it was free, the date, where it came from and notes, then browse, search, share, edit or delete entries. Items are listed with thumbnail photos and manila price tags on a pale green background. Also called an inventory tracker or buy log for antiques, flea market finds and junkin'.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Peavine Local">
@@ -49,7 +49,7 @@ img{max-width:100%}
 <header class="top">
   <p class="eyebrow">Peavine Local</p>
   <h1 class="mark">JNKN</h1>
-  <p class="sub" id="summary">Junkin' buys</p>
+  <p class="sub" id="summary">Junkin' finds</p>
 </header>
 
 <style>
@@ -80,15 +80,15 @@ main{max-width:640px;margin:0 auto;padding:0 max(18px,env(safe-area-inset-right)
 </style>
 <main>
   <p class="notice" id="notice" hidden></p>
-  <label class="sr" for="q">Search purchases</label>
-  <input class="search" id="q" type="search" placeholder="Search your buys" autocomplete="off" hidden>
+  <label class="sr" for="q">Search items</label>
+  <input class="search" id="q" type="search" placeholder="Search your items" autocomplete="off" hidden>
   <ul class="list" id="list"></ul>
   <p class="hint" id="hint" hidden></p>
 </main>
 <div class="dock">
   <button class="btn" id="addBtn" type="button">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-    Add a purchase
+    Add Item
   </button>
 </div>
 
@@ -126,7 +126,7 @@ dialog.full[open]{display:flex;flex-direction:column}
 <dialog class="full" id="formDlg" aria-labelledby="formTitle">
   <div class="dhead">
     <button class="link" id="f-cancel" type="button">Cancel</button>
-    <h2 id="formTitle">New purchase</h2>
+    <h2 id="formTitle">New Item</h2>
   </div>
   <div class="dbody"><div>
     <div class="field">
@@ -142,7 +142,7 @@ dialog.full[open]{display:flex;flex-direction:column}
       <p class="err" id="f-photo-err" hidden></p>
     </div>
     <div class="field">
-      <label for="f-name">What did you buy?</label>
+      <label for="f-name">What is it?</label>
       <input id="f-name" type="text" autocomplete="off" autocapitalize="sentences" placeholder="Oak washstand" maxlength="120">
     </div>
     <div class="pair">
@@ -151,13 +151,14 @@ dialog.full[open]{display:flex;flex-direction:column}
         <div class="money"><span aria-hidden="true">$</span><input id="f-price" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00"></div>
       </div>
       <div class="field">
-        <label for="f-date">Date bought</label>
+        <label for="f-date">Date you got it</label>
         <input id="f-date" type="date">
       </div>
     </div>
+    <p class="hint">Leave the price blank if it was free.</p>
     <p class="err" id="f-err" hidden></p>
     <div class="field">
-      <label for="f-place">Where you bought it</label>
+      <label for="f-place">Where you got it</label>
       <input id="f-place" type="text" autocomplete="off" autocapitalize="sentences" placeholder="Estate sale on Ridge Road" maxlength="120">
     </div>
     <div class="field">
@@ -165,7 +166,7 @@ dialog.full[open]{display:flex;flex-direction:column}
       <textarea id="f-notes" placeholder="Maker's mark, condition, what you hope to get for it" maxlength="2000"></textarea>
     </div>
   </div></div>
-  <div class="dfoot"><button class="btn" id="f-save" type="button">Save purchase</button></div>
+  <div class="dfoot"><button class="btn" id="f-save" type="button">Save Item</button></div>
 </dialog>
 
 <style>
@@ -236,7 +237,7 @@ dialog.full[open]{display:flex;flex-direction:column}
 #shareDlg div.acts{display:flex;flex-direction:column;gap:10px}
 </style>
 <dialog id="shareDlg" aria-labelledby="s-title">
-  <h2 id="s-title">Share this purchase</h2>
+  <h2 id="s-title">Share this item</h2>
   <p id="s-msg"></p>
   <div id="s-text"></div>
   <div class="acts">
@@ -270,6 +271,7 @@ function shortDate(s){var d=parseDay(s);if(!d)return'';var o={month:'short',day:
 function longDate(s){var d=parseDay(s);return d?d.toLocaleDateString(undefined,{weekday:'short',month:'long',day:'numeric',year:'numeric'}):''}
 var usd=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
 function money(c){return usd.format((c||0)/100)}
+function cost(c){return c?money(c):'Free'}
 function parseMoney(s){var t=String(s).replace(/[$,\s]/g,'');if(!/^\d*\.?\d{0,2}$/.test(t)||!/\d/.test(t))return null;return Math.round(Number(t)*100)}
 
 /* ---------- storage: IndexedDB on the phone, memory if that is unavailable ---------- */
@@ -334,17 +336,17 @@ function renderList(){
   if(q)rows=rows.filter(function(i){return(i.name+' '+(i.place||'')+' '+(i.notes||'')).toLowerCase().indexOf(q)>=0});
   $('q').hidden=items.length<6;
   var total=items.reduce(function(s,i){return s+(i.priceCents||0)},0);
-  $('summary').innerHTML=real?'<b>'+items.length+'</b> '+(items.length===1?'buy':'buys')+' &middot; <b>'+esc(money(total))+'</b> spent':"Junkin' buys. Nothing saved yet.";
+  $('summary').innerHTML=real?'<b>'+items.length+'</b> '+(items.length===1?'item':'items')+' &middot; <b>'+esc(money(total))+'</b> spent':"Junkin' finds. Nothing saved yet.";
   $('list').innerHTML=rows.map(function(i){
     var th=i.photos&&i.photos[0]?'<img src="'+esc(i.photos[0].thumb)+'" alt="">':TAG_SVG;
     var meta=[shortDate(i.date),i.place].filter(Boolean).join(' \u00b7 ');
     return'<li class="row'+(real?'" data-id="'+esc(i.id)+'"':' ex"')+'>'+(real?ACTS:'')+
       '<button class="open slide" type="button"'+(real?'':' disabled')+'><span class="thumb">'+th+'</span>'+
       '<span class="rtxt">'+(real?'':'<span class="pill">Example</span>')+'<span class="rname">'+esc(i.name)+'</span><span class="rmeta">'+esc(meta)+'</span></span>'+
-      '<span class="tag">'+esc(money(i.priceCents))+'</span></button></li>'}).join('');
+      '<span class="tag">'+esc(cost(i.priceCents))+'</span></button></li>'}).join('');
   openRow=null;
   var hint=$('hint');
-  if(!real){hint.hidden=false;hint.textContent='These three are examples. They go away when you save your first purchase.'}
+  if(!real){hint.hidden=false;hint.textContent='These three are examples. They go away when you save your first item.'}
   else if(q&&!rows.length){hint.hidden=false;hint.textContent='Nothing matches \u201c'+$('q').value.trim()+'\u201d.'}
   else{hint.hidden=false;hint.textContent='Swipe an entry to the left for Share, Edit and Delete.'}
 }
@@ -387,9 +389,9 @@ function showErr(id,msg){var e=$(id);e.hidden=!msg;e.textContent=msg||''}
 function openForm(item,restore){
   draft=item?{id:item.id,photos:item.photos.map(function(p){return{id:p.id,thumb:p.thumb}}),removed:[],dateEdited:true,dirty:false}
             :{id:null,photos:[],removed:[],dateEdited:false,dirty:false};
-  $('formTitle').textContent=item?'Edit purchase':'New purchase';
+  $('formTitle').textContent=item?'Edit Item':'New Item';
   $('f-name').value=item?item.name:'';
-  $('f-price').value=item?(item.priceCents/100).toFixed(2):'';
+  $('f-price').value=item&&item.priceCents?(item.priceCents/100).toFixed(2):'';
   $('f-date').value=item?item.date:todayStr();
   $('f-place').value=item?(item.place||''):'';
   $('f-notes').value=item?(item.notes||''):'';
@@ -411,8 +413,8 @@ $('f-photos').addEventListener('click',function(e){var b=e.target.closest('[data
 function addFiles(input){
   var files=Array.from(input.files||[]);input.value='';if(!files.length||!draft)return;
   var d=draft,room=MAX_PHOTOS-d.photos.length;showErr('f-photo-err','');
-  if(room<=0){showErr('f-photo-err','Each purchase holds up to '+MAX_PHOTOS+' photos. Remove one to add another.');return}
-  if(files.length>room){files=files.slice(0,room);showErr('f-photo-err','Added the first '+room+'. Each purchase holds up to '+MAX_PHOTOS+' photos.')}
+  if(room<=0){showErr('f-photo-err','Each item holds up to '+MAX_PHOTOS+' photos. Remove one to add another.');return}
+  if(files.length>room){files=files.slice(0,room);showErr('f-photo-err','Added the first '+room+'. Each item holds up to '+MAX_PHOTOS+' photos.')}
   files.reduce(function(chain,f){return chain.then(function(){return processPhoto(f).then(function(p){
     if(d!==draft)return;d.photos.push(p);d.dirty=true;renderDraftPhotos()},function(){
     if(d===draft)showErr('f-photo-err','That photo could not be read. Try adding it again.')})})},Promise.resolve());
@@ -425,15 +427,15 @@ function closeForm(){draft=null;if(formDlg.open)formDlg.close()}
 function cancelForm(){if(!draft)return closeForm();
   var has=draft.dirty||(!draft.id&&draft.photos.length);
   if(!has)return closeForm();
-  ask(draft.id?'Discard your changes?':'Discard this purchase?','What you entered will not be saved.','Discard','Keep editing').then(function(y){if(y)closeForm()})}
+  ask(draft.id?'Discard your changes?':'Discard this item?','What you entered will not be saved.','Discard','Keep editing').then(function(y){if(y)closeForm()})}
 $('f-cancel').addEventListener('click',cancelForm);
 formDlg.addEventListener('cancel',function(e){e.preventDefault();cancelForm()});
 
 $('f-save').addEventListener('click',function(){
   if(!draft)return;var d=draft;
-  var name=$('f-name').value.trim(),cents=parseMoney($('f-price').value);
-  if(cents===null){showErr('f-err','Enter the price you paid as a number, like 12.50. Use 0 if it was free.');$('f-price').focus();return}
-  if(!name&&!d.photos.length){showErr('f-err','Add a photo or type what you bought.');$('f-name').focus();return}
+  var name=$('f-name').value.trim(),raw=$('f-price').value.trim(),cents=raw?parseMoney(raw):0;
+  if(cents===null){showErr('f-err','Enter the price as a number, like 12.50. Leave it blank if the item was free.');$('f-price').focus();return}
+  if(!name&&!d.photos.length){showErr('f-err','Add a photo or type what the item is.');$('f-name').focus();return}
   showErr('f-err','');
   var now=Date.now(),isNew=!d.id,id=d.id||uid(),prev=items.filter(function(i){return i.id===id})[0];
   var date=$('f-date').value;if(!parseDay(date)||(isNew&&!d.dateEdited))date=todayStr();
@@ -446,16 +448,16 @@ $('f-save').addEventListener('click',function(){
     draft=null;formDlg.close();renderList();
     if(detailId===id)fillDetail(item);
     try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){})}catch(e){}
-  },function(){$('f-save').disabled=false;showErr('f-err','This purchase could not be saved. The phone may be low on storage. Free some space and tap Save again.')});
+  },function(){$('f-save').disabled=false;showErr('f-err','This item could not be saved. The phone may be low on storage. Free some space and tap Save again.')});
 });
 
 /* ---------- detail ---------- */
 var detailId=null,detailUrls=[],detailDlg=$('detailDlg'),strip=$('d-strip');
 function freeUrls(){detailUrls.forEach(function(u){URL.revokeObjectURL(u)});detailUrls=[]}
 function fillDetail(it){
-  $('d-name').textContent=it.name;$('d-price').textContent=money(it.priceCents);$('d-date').textContent=longDate(it.date);
+  $('d-name').textContent=it.name;$('d-price').textContent=cost(it.priceCents);$('d-date').textContent=longDate(it.date);
   var f='';
-  if(it.place)f+='<div><dt>Bought at</dt><dd>'+esc(it.place)+'</dd></div>';
+  if(it.place)f+='<div><dt>From</dt><dd>'+esc(it.place)+'</dd></div>';
   if(it.notes)f+='<div><dt>Notes</dt><dd>'+esc(it.notes)+'</dd></div>';
   $('d-facts').innerHTML=f;$('d-facts').hidden=!f;
   var seq=it.photos.map(function(p){return p.id}).join(',');
@@ -485,16 +487,16 @@ $('d-close').addEventListener('click',closeDetail);
 detailDlg.addEventListener('cancel',function(e){e.preventDefault();closeDetail()});
 $('d-edit').addEventListener('click',function(){var it=items.filter(function(i){return i.id===detailId})[0];if(it)openForm(it)});
 function removeItem(it){if(!it)return;
-  ask('Delete this purchase?','\u201c'+it.name+'\u201d and its photos will be removed from this phone. This cannot be undone.','Delete','Keep').then(function(y){
+  ask('Delete this item?','\u201c'+it.name+'\u201d and its photos will be removed from this phone. This cannot be undone.','Delete','Keep').then(function(y){
     if(!y)return;store.remove(it).then(function(){items=items.filter(function(i){return i.id!==it.id});if(detailId===it.id)closeDetail();renderList()},
       function(){ask('Could not delete','Something went wrong. Close the app, open it again and try once more.','OK','Close')})})}
 $('d-del').addEventListener('click',function(){removeItem(byId(detailId))});
 
 /* ---------- share: photos plus the details, through the phone's share menu ---------- */
 var shareDlg=$('shareDlg'),shareData=null;
-function shareText(it){var l=[it.name,'Paid '+money(it.priceCents)+' on '+longDate(it.date)];
-  if(it.place)l.push('Bought at: '+it.place);if(it.notes)l.push('Notes: '+it.notes);return l.join('\n')}
-function photoName(it,i){var b=(it.name||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40)||'purchase';return b+'-'+(i+1)+'.jpg'}
+function shareText(it){var l=[it.name,'Cost: '+cost(it.priceCents),'Date: '+longDate(it.date)];
+  if(it.place)l.push('From: '+it.place);if(it.notes)l.push('Notes: '+it.notes);return l.join('\n')}
+function photoName(it,i){var b=(it.name||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40)||'item';return b+'-'+(i+1)+'.jpg'}
 function prepareShare(it){
   return Promise.all(it.photos.map(function(p){return store.photo(p.id).catch(function(){return null})})).then(function(recs){
     var files=[],data={title:it.name,text:shareText(it)};
@@ -529,7 +531,7 @@ function snapshot(){return{
 function start(saved){
   saved=saved||{};
   openDB().then(function(d){db=d},function(){db=null;
-    var n=$('notice');n.hidden=false;n.textContent='This browser view cannot save to the phone, so purchases added here will be gone when you close it.'})
+    var n=$('notice');n.hidden=false;n.textContent='This browser view cannot save to the phone, so items added here will be gone when you close it.'})
   .then(function(){return store.all()}).then(function(all){items=all||[];sortItems();
     if(typeof saved.q==='string')$('q').value=saved.q;
     renderList();
