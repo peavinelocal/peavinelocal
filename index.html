@@ -61,8 +61,8 @@ main{max-width:640px;margin:0 auto;padding:0 max(18px,env(safe-area-inset-right)
 .row.ex{cursor:default;opacity:.8}
 .open{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:0;border:0;background:none;color:inherit;text-align:left}
 .side{flex:none;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:8px}
-.share{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:0 12px;border-radius:10px;border:2px solid var(--jade);background:transparent;color:var(--jade);font-weight:700;font-size:15px}
-.share svg{width:18px;height:18px;flex:none}
+.share{display:inline-grid;place-items:center;width:50px;height:44px;padding:0;border-radius:10px;border:2px solid var(--jade);background:transparent;color:var(--jade)}
+.share svg{width:24px;height:24px}
 .share[disabled]{cursor:default}
 .thumb{flex:none;width:68px;height:68px;border-radius:9px;overflow:hidden;background:var(--jade-soft);display:grid;place-items:center;color:var(--jade)}
 .thumb img{width:100%;height:100%;object-fit:cover;display:block}
@@ -339,7 +339,7 @@ function renderList(){
       '<span class="thumb">'+th+'</span><span class="rtxt">'+(real?'':'<span class="pill">Example</span>')+
       '<span class="rname">'+esc(i.name)+'</span><span class="rmeta">'+esc(meta)+'</span></span></button>'+
       '<span class="side"><span class="tag">'+esc(money(i.priceCents))+'</span>'+
-      '<button class="share" type="button" '+(real?'data-share="'+esc(i.id)+'"':'disabled')+' aria-label="Share '+esc(i.name)+'">'+SHARE_SVG+'Share</button></span></li>'}).join('');
+      '<button class="share" type="button" '+(real?'data-share="'+esc(i.id)+'"':'disabled')+' aria-label="Share '+esc(i.name)+'">'+SHARE_SVG+'</button></span></li>'}).join('');
   var hint=$('hint');
   if(!real){hint.hidden=false;hint.textContent='These three are examples. They go away when you save your first purchase.'}
   else if(q&&!rows.length){hint.hidden=false;hint.textContent='Nothing matches \u201c'+$('q').value.trim()+'\u201d.'}
