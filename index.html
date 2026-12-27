@@ -616,6 +616,9 @@ renderList();
 var hot=window.claude&&window.claude.hot;
 try{if(hot&&hot.snapshot)hot.snapshot(snapshot)}catch(e){}
 if(hot&&hot.ready)hot.ready(start);else start(hot&&hot.data||{});
+
+/* keep a copy of the app on the phone so it opens without a signal (see sw.js) */
+if('serviceWorker' in navigator){try{navigator.serviceWorker.register('sw.js').catch(function(){})}catch(e){}}
 })();
 </script>
 </body>
