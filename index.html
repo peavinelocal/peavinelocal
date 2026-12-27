@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Peavine Local JNKN</title>
-<meta name="claude:search" content="A phone-sized log for a vintage and antique reselling booth. Add each item with photos, what it cost or that it was free, the date, where it came from and notes, then browse, search, share, edit or delete entries. Items are listed with thumbnail photos and manila price tags on a pale green background. Also called an inventory tracker or buy log for antiques, flea market finds and junkin'.">
+<meta name="claude:search" content="A phone-sized log for a vintage and antique reselling booth. Add each item with photos, what it cost or that it was free, the date, where it came from and notes, then browse, search, sort, reorder, share, edit or delete entries. Items are listed with thumbnail photos and manila price tags on a pale green background. Also called an inventory tracker or buy log for antiques, flea market finds and junkin'.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Peavine Local">
@@ -56,6 +56,13 @@ img{max-width:100%}
 main{max-width:640px;margin:0 auto;padding:0 max(18px,env(safe-area-inset-right)) calc(120px + env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:14px}
 .notice{margin:0;padding:12px 14px;border-radius:10px;border:2px solid var(--rust);color:var(--rust);font-size:15px;background:var(--card)}
 .search{width:100%;min-height:50px;padding:0 14px;border-radius:12px;border:2px solid var(--line);background:var(--card)}
+.sortbar{display:flex;align-items:center;gap:10px}
+.sortbar label{flex:none;font-size:15px;color:var(--muted)}
+.sortbar .sel{flex:1;min-width:0}
+.sortbar select{width:100%;min-height:46px;padding:8px 40px 8px 12px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:16px;-webkit-appearance:none;appearance:none}
+.row.sort-ghost{opacity:.35}
+.row.sort-chosen{border-color:var(--jade);box-shadow:0 0 0 2px var(--jade)}
+.row.sort-drag{box-shadow:0 12px 28px rgba(10,18,16,.3)}
 .list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
 .row{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink)}
 .row.ex{opacity:.8}
@@ -82,6 +89,18 @@ main{max-width:640px;margin:0 auto;padding:0 max(18px,env(safe-area-inset-right)
   <p class="notice" id="notice" hidden></p>
   <label class="sr" for="q">Search items</label>
   <input class="search" id="q" type="search" placeholder="Search your items" autocomplete="off" hidden>
+  <div class="sortbar" id="sortbar" hidden>
+    <label for="sort">Sort by</label>
+    <div class="sel"><select id="sort">
+      <option value="newest">Date, newest first</option>
+      <option value="oldest">Date, oldest first</option>
+      <option value="name">Name, A to Z</option>
+      <option value="high">Price, high to low</option>
+      <option value="low">Price, low to high</option>
+      <option value="place">Where you got it</option>
+      <option value="custom">My order</option>
+    </select></div>
+  </div>
   <ul class="list" id="list"></ul>
   <p class="hint" id="hint" hidden></p>
 </main>
@@ -261,6 +280,7 @@ dialog.full[open]{display:flex;flex-direction:column}
   </div>
 </dialog>
 
+<script src="sortable.min.js"></script>
 <script>
 (function(){
 'use strict';
@@ -312,6 +332,9 @@ var store={
     if(!db){mem.items.set(item.id,item);newPhotos.forEach(function(p){mem.photos.set(p.id,p)});removedIds.forEach(function(id){mem.photos.delete(id)});return Promise.resolve()}
     return tx([S_ITEMS,S_PHOTOS],'readwrite',function(t){var ps=t.objectStore(S_PHOTOS);
       newPhotos.forEach(function(p){ps.put(p)});removedIds.forEach(function(id){ps.delete(id)});t.objectStore(S_ITEMS).put(item)})},
+  saveAll:function(list){
+    if(!db){list.forEach(function(i){mem.items.set(i.id,i)});return Promise.resolve()}
+    return tx([S_ITEMS],'readwrite',function(t){var st=t.objectStore(S_ITEMS);list.forEach(function(i){st.put(i)})})},
   remove:function(item){var ids=item.photos.map(function(p){return p.id});
     if(!db){mem.items.delete(item.id);ids.forEach(function(id){mem.photos.delete(id)});return Promise.resolve()}
     return tx([S_ITEMS,S_PHOTOS],'readwrite',function(t){var ps=t.objectStore(S_PHOTOS);ids.forEach(function(id){ps.delete(id)});t.objectStore(S_ITEMS).delete(item.id)})},
@@ -343,12 +366,26 @@ function exampleRows(){var d=new Date(),day=function(n){var x=new Date(d);x.setD
          {name:'Jadeite mixing bowls, set of 3',priceCents:2800,date:day(9),place:'Online Sale'},
          {name:'Enamel bread box',priceCents:1200,date:day(20),place:'Yard Sale'}]}
 function byId(id){return items.filter(function(i){return i.id===id})[0]}
-function sortItems(){items.sort(function(a,b){return a.date===b.date?(b.createdAt||0)-(a.createdAt||0):(a.date<b.date?1:-1)})}
+function byDate(a,b){return a.date===b.date?(b.createdAt||0)-(a.createdAt||0):(a.date<b.date?1:-1)}
+var SORTS={
+  newest:byDate,
+  oldest:function(a,b){return -byDate(a,b)},
+  name:function(a,b){return a.name.localeCompare(b.name,undefined,{sensitivity:'base',numeric:true})||byDate(a,b)},
+  high:function(a,b){return(b.priceCents||0)-(a.priceCents||0)||byDate(a,b)},
+  low:function(a,b){return(a.priceCents||0)-(b.priceCents||0)||byDate(a,b)},
+  place:function(a,b){var pa=a.place||'',pb=b.place||'';if(!pa!==!pb)return pa?-1:1;return pa.localeCompare(pb,undefined,{sensitivity:'base'})||byDate(a,b)},
+  /* the hand-arranged order; anything added since the last arranging goes on top */
+  custom:function(a,b){var na=typeof a.order==='number',nb=typeof b.order==='number';if(na&&nb)return a.order-b.order;if(na!==nb)return na?1:-1;return byDate(a,b)}
+};
+var SORT_KEY='peavine.jnkn.sort',sortMode='newest';
+try{var sm=localStorage.getItem(SORT_KEY);if(sm&&SORTS[sm])sortMode=sm}catch(e){}
+function setSort(m){sortMode=SORTS[m]?m:'newest';$('sort').value=sortMode;try{localStorage.setItem(SORT_KEY,sortMode)}catch(e){}}
+function sortItems(){items.sort(SORTS[sortMode])}
 function renderList(){
   var real=items.length>0,q=real?$('q').value.trim().toLowerCase():'';
   var rows=real?items:exampleRows();
   if(q)rows=rows.filter(function(i){return(i.name+' '+(i.place||'')+' '+(i.notes||'')).toLowerCase().indexOf(q)>=0});
-  $('q').hidden=items.length<6;
+  $('q').hidden=items.length<6;$('sortbar').hidden=items.length<2;$('sort').value=sortMode;
   var total=items.reduce(function(s,i){return s+(i.priceCents||0)},0);
   $('summary').innerHTML=real?'<b>'+items.length+'</b> '+(items.length===1?'item':'items')+' &middot; <b>'+esc(money(total))+'</b> spent':"Junkin' finds. Nothing saved yet.";
   $('list').innerHTML=rows.map(function(i){
@@ -358,11 +395,11 @@ function renderList(){
       '<button class="open slide" type="button"'+(real?'':' disabled')+'><span class="thumb">'+th+'</span>'+
       '<span class="rtxt">'+(real?'':'<span class="pill">Example</span>')+'<span class="rname">'+esc(i.name)+'</span><span class="rmeta">'+esc(meta)+'</span></span>'+
       '<span class="tag">'+esc(cost(i.priceCents))+'</span></button></li>'}).join('');
-  openRow=null;
+  openRow=null;if(sorter)sorter.option('disabled',!real||!!q);
   var hint=$('hint');
   if(!real){hint.hidden=false;hint.textContent='These three are examples. They go away when you save your first item.'}
   else if(q&&!rows.length){hint.hidden=false;hint.textContent='Nothing matches \u201c'+$('q').value.trim()+'\u201d.'}
-  else{hint.hidden=false;hint.textContent='Swipe an entry to the left for Share, Edit and Delete.'}
+  else{hint.hidden=false;hint.textContent=items.length>1&&sorter?'Swipe an entry to the left for Share, Edit and Delete. Press and hold an entry, then drag it up or down, to put the list in your own order.':'Swipe an entry to the left for Share, Edit and Delete.'}
 }
 /* tap a row to open it; swipe it left for Share, Edit, Delete */
 var ACT_W=192,sw=null,openRow=null,swallow=false,list=$('list');
@@ -388,6 +425,19 @@ list.addEventListener('click',function(e){
   if(openRow){closeOpenRow();return}
   openDetail(r.getAttribute('data-id'))});
 $('q').addEventListener('input',renderList);
+$('sort').addEventListener('change',function(){setSort(this.value);sortItems();renderList()});
+
+/* press and hold a row, then drag, to arrange the list by hand */
+var sorter=null;
+function saveOrder(){
+  var ids=Array.prototype.map.call(list.querySelectorAll('.row[data-id]'),function(r){return r.getAttribute('data-id')});
+  ids.forEach(function(id,n){var it=byId(id);if(it)it.order=n});
+  setSort('custom');sortItems();renderList();
+  store.saveAll(items).catch(function(){ask('Could not save the new order','The list will go back to its earlier order next time. The phone may be low on storage.','OK','Close')})}
+if(window.Sortable){try{sorter=new Sortable(list,{draggable:'.row[data-id]',delay:350,delayOnTouchOnly:false,touchStartThreshold:6,
+  forceFallback:true,fallbackOnBody:true,fallbackTolerance:4,animation:150,ghostClass:'sort-ghost',chosenClass:'sort-chosen',dragClass:'sort-drag',
+  onStart:function(){sw=null;closeOpenRow()},
+  onEnd:function(e){swallow=true;setTimeout(function(){swallow=false},350);if(e.oldIndex!==e.newIndex)saveOrder()}})}catch(e){sorter=null}}
 
 /* ---------- confirm ---------- */
 function ask(title,body,yes,no){return new Promise(function(res){
@@ -463,6 +513,7 @@ $('f-save').addEventListener('click',function(){
   var date=$('f-date').value;if(!parseDay(date)||(isNew&&!d.dateEdited))date=todayStr();
   var item={id:id,name:name||'Untitled find',priceCents:cents,date:date,place:getPlace(),notes:$('f-notes').value.trim(),geo:prev&&prev.geo||null,
     photos:d.photos.map(function(p){return{id:p.id,thumb:p.thumb}}),createdAt:prev?prev.createdAt:now,updatedAt:now};
+  if(prev&&typeof prev.order==='number')item.order=prev.order;
   var fresh=d.photos.filter(function(p){return p.buf}).map(function(p){return{id:p.id,itemId:id,type:p.type,buf:p.buf}});
   $('f-save').disabled=true;
   store.save(item,fresh,d.removed).then(function(){
