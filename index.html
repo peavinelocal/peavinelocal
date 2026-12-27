@@ -321,14 +321,20 @@ dialog.full[open]{display:flex;flex-direction:column}
 #ct-list{list-style:none;margin:0 0 14px;padding:0;max-height:38vh;overflow-y:auto;border:1px solid var(--line);border-radius:12px;background:var(--milk)}
 #ct-list li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 6px 4px 14px;border-bottom:1px solid var(--line)}
 #ct-list li:last-child{border-bottom:0}
-#ct-list li span{min-width:0;overflow-wrap:anywhere}
-#ct-list .link{color:var(--rust);font-size:15px}
+#ct-list li span{min-width:0;overflow-wrap:break-word}
+#ct-list .link{min-height:42px;padding:0 5px;color:var(--rust);font-size:14px}
+#ct-list .link.ren{color:var(--jade)}
+#ct-list .ctbtns{flex:none;display:flex}
+#ct-list li.edit{flex-wrap:wrap;justify-content:flex-end;gap:6px;padding:8px}
+#ct-list li.edit input{flex:1 1 100%;min-width:0;min-height:46px;padding:8px 10px;border-radius:10px;border:2px solid var(--jade);background:var(--card);font-size:17px;outline:none}
+#ct-list li.edit .btn{flex:none;min-height:46px;padding:0 12px;font-size:16px}
 #ct-list li.none{padding:14px;color:var(--muted)}
 .ctadd{display:flex;gap:8px}
 .ctadd input{flex:1;min-width:0;min-height:54px;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--card);font-size:18px}
 .ctadd input:focus{border-color:var(--jade);outline:none}
 .ctadd .btn{flex:none;padding:0 16px}
 #ct-done{width:100%;margin-top:16px}
+@media (max-width:360px){#catDlg{width:94vw;padding:18px 16px}#ct-list li{padding-left:12px;gap:6px}}
 #soldDlg>p.err{margin:10px 0 0;color:var(--rust)}
 #shareDlg h2{margin:0 0 6px;font-size:21px}
 #shareDlg p{margin:0 0 12px;color:var(--muted)}
@@ -638,10 +644,22 @@ function getCat(){var v=$('f-cat').value;if(v!==NEW_CAT)return v;var t=$('f-cat-
 $('f-cat').addEventListener('change',function(){var o=$('f-cat-new');o.hidden=this.value!==NEW_CAT;if(!o.hidden)o.focus()});
 
 var catDlg=$('catDlg');
+var renaming=null;
 function renderCatList(){$('ct-list').innerHTML=cats.length?cats.map(function(c){
-    return'<li><span>'+esc(c)+'</span><button class="link" type="button" data-rm-cat="'+esc(c)+'" aria-label="Remove '+esc(c)+'">Remove</button></li>'}).join('')
+    if(renaming===c)return'<li class="edit"><label class="sr" for="ct-rename">New name for '+esc(c)+'</label><input id="ct-rename" type="text" autocomplete="off" autocapitalize="words" maxlength="40" enterkeyhint="done" value="'+esc(c)+'">'+
+      '<button class="btn" type="button" data-save-cat="'+esc(c)+'">Save</button><button class="link ren" type="button" data-cancel-cat>Cancel</button></li>';
+    return'<li><span>'+esc(c)+'</span><span class="ctbtns"><button class="link ren" type="button" data-ren-cat="'+esc(c)+'" aria-label="Rename '+esc(c)+'">Rename</button>'+
+      '<button class="link" type="button" data-rm-cat="'+esc(c)+'" aria-label="Remove '+esc(c)+'">Remove</button></span></li>'}).join('')
   :'<li class="none">No categories yet. Add your first one below.</li>'}
-function openCats(){renderCatList();$('ct-new').value='';showErr('ct-err','');if(!catDlg.open)catDlg.showModal()}
+/* change a category's name everywhere, including on items that already use it */
+function renameCat(old){var inp=$('ct-rename'),t=inp?inp.value.trim().replace(/\s+/g,' '):'';
+  if(!t){showErr('ct-err','Type the new name.');if(inp)inp.focus();return}
+  var clash=findCat(t);if(clash&&!sameCat(clash,old)){showErr('ct-err','\u201c'+clash+'\u201d is already on the list.');inp.focus();return}
+  var used=items.filter(function(i){return i.category&&sameCat(i.category,old)});
+  cats=cats.map(function(x){return sameCat(x,old)?t:x});saveCats();renaming=null;showErr('ct-err','');renderCatList();
+  if(formDlg.open&&sameCat($('f-cat').value,old))fillCats(t);
+  if(used.length){used.forEach(function(i){i.category=t});store.saveAll(used).then(function(){renderList();var it=byId(detailId);if(it)fillDetail(it)},function(){showErr('ct-err','The new name could not be saved on some items. The phone may be low on storage.')})}}
+function openCats(){renaming=null;renderCatList();$('ct-new').value='';showErr('ct-err','');if(!catDlg.open)catDlg.showModal()}
 function addCat(){var inp=$('ct-new'),t=inp.value.trim().replace(/\s+/g,' ');
   if(!t){showErr('ct-err','Type a name for the new category.');inp.focus();return}
   if(findCat(t)){showErr('ct-err','\u201c'+findCat(t)+'\u201d is already on the list.');inp.focus();return}
@@ -649,7 +667,12 @@ function addCat(){var inp=$('ct-new'),t=inp.value.trim().replace(/\s+/g,' ');
 $('ct-add').addEventListener('click',addCat);
 $('ct-new').addEventListener('input',function(){showErr('ct-err','')});
 $('ct-new').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();addCat()}});
-$('ct-list').addEventListener('click',function(e){var b=e.target.closest('[data-rm-cat]');if(!b)return;
+$('ct-list').addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.id==='ct-rename'&&renaming){e.preventDefault();renameCat(renaming)}});
+$('ct-list').addEventListener('click',function(e){
+  var r=e.target.closest('[data-ren-cat]');if(r){renaming=r.getAttribute('data-ren-cat');showErr('ct-err','');renderCatList();var inp=$('ct-rename');if(inp){inp.focus();try{inp.select()}catch(err){}}return}
+  var sv=e.target.closest('[data-save-cat]');if(sv){renameCat(sv.getAttribute('data-save-cat'));return}
+  if(e.target.closest('[data-cancel-cat]')){renaming=null;showErr('ct-err','');renderCatList();return}
+  var b=e.target.closest('[data-rm-cat]');if(!b)return;
   var c=b.getAttribute('data-rm-cat'),used=items.filter(function(i){return i.category&&sameCat(i.category,c)});
   function drop(){cats=cats.filter(function(x){return!sameCat(x,c)});saveCats();renderCatList();
     if(used.length){used.forEach(function(i){i.category=''});store.saveAll(used).then(function(){renderList();var it=byId(detailId);if(it)fillDetail(it)},function(){})}}
