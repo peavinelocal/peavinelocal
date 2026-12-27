@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Peavine Local JNKN</title>
-<meta name="claude:search" content="A phone-sized log for a vintage and antique reselling booth. Add each item with photos, what it cost or that it was free, the date, where it came from and notes, then browse, search, sort, reorder, share, edit or delete entries. Items are listed with thumbnail photos and manila price tags on a pale green background. Also called an inventory tracker or buy log for antiques, flea market finds and junkin'.">
+<meta name="claude:search" content="A phone-sized log for a vintage and antique reselling booth. Add each item with photos, what it cost or that it was free, the date, where it came from and notes, then set a for-sale price on each one and see the potential profit, and browse, search, sort, reorder, share, edit or delete entries. Items are listed with thumbnail photos and manila price tags on a pale green background. Also called an inventory tracker or buy log for antiques, flea market finds and junkin'.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Peavine Local">
@@ -66,8 +66,17 @@ main{max-width:640px;margin:0 auto;padding:0 max(18px,env(safe-area-inset-right)
 .list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
 .row{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink)}
 .row.ex{opacity:.8}
-.open{position:relative;width:100%;display:flex;align-items:center;gap:12px;padding:10px 12px 10px 10px;border:0;background:var(--card);color:inherit;text-align:left;touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.slide{position:relative;display:flex;align-items:center;gap:12px;padding:10px 12px 10px 10px;background:var(--card);touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.open{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:0;border:0;background:none;color:inherit;text-align:left}
 .open[disabled]{cursor:default}
+.side{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+button.tag{border:0;font:inherit;font-weight:700}
+.side .tag{padding:9px 11px 9px 24px}
+.setprice{min-height:38px;padding:0 10px;border:2px dashed var(--muted);border-radius:8px;background:transparent;color:var(--muted);font-weight:700;font-size:15px;white-space:nowrap}
+.paid{font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.sub small{font-size:15px}
+.stats{display:flex;flex-wrap:wrap;gap:0 16px}
+.stats span{white-space:nowrap}
 .acts{position:absolute;top:0;right:0;bottom:0;display:flex}
 .act{width:64px;padding:0;border:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:13px;font-weight:700}
 .act svg{width:24px;height:24px}
@@ -95,8 +104,8 @@ main{max-width:640px;margin:0 auto;padding:0 max(18px,env(safe-area-inset-right)
       <option value="newest">Date, newest first</option>
       <option value="oldest">Date, oldest first</option>
       <option value="name">Name, A to Z</option>
-      <option value="high">Price, high to low</option>
-      <option value="low">Price, low to high</option>
+      <option value="high">Price paid, high to low</option>
+      <option value="low">Price paid, low to high</option>
       <option value="place">Where you got it</option>
       <option value="custom">My order</option>
     </select></div>
@@ -213,7 +222,10 @@ dialog.full[open]{display:flex;flex-direction:column}
 .gcount{position:absolute;right:10px;bottom:10px;padding:2px 9px;border-radius:99px;background:rgba(14,21,19,.7);color:#fff;font-size:14px;font-variant-numeric:tabular-nums}
 .dprice{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .dprice .tag{--hole:var(--milk);font-size:26px;padding:9px 16px 9px 30px}
-.dprice span:last-child{color:var(--muted);font-size:16px;text-align:right}
+.dprice>span:last-child{color:var(--muted);font-size:16px;text-align:right}
+.dask{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.dprice .paid{font-size:16px}
+.dprice .setprice{min-height:46px;padding:0 14px;font-size:17px}
 .facts{margin:0;display:flex;flex-direction:column;gap:14px}
 .facts div{display:flex;flex-direction:column;gap:2px}
 .facts dt{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
@@ -234,7 +246,7 @@ dialog.full[open]{display:flex;flex-direction:column}
       <button class="gnav next" id="d-next" type="button" aria-label="Next photo">&#8250;</button>
       <span class="gcount" id="d-count"></span>
     </div>
-    <div class="dprice"><span class="tag" id="d-price"></span><span id="d-date"></span></div>
+    <div class="dprice"><span class="dask"><button class="tag" id="d-ask" type="button"></button><button class="setprice" id="d-setask" type="button">Set for-sale price</button><span class="paid" id="d-paid"></span></span><span id="d-date"></span></div>
     <dl class="facts" id="d-facts"></dl>
     <div class="dacts">
       <button class="btn wide" id="d-share" type="button">
@@ -264,11 +276,29 @@ dialog.full[open]{display:flex;flex-direction:column}
 
 <style>
 #shareDlg{width:min(92vw,420px);border-radius:16px;padding:22px;background:var(--card)}
+#askDlg{width:min(92vw,380px);border-radius:16px;padding:22px;background:var(--card)}
+#askDlg h2{margin:0 0 4px;font-size:21px}
+#askDlg>p{margin:0 0 14px;color:var(--muted);overflow-wrap:anywhere}
+#askDlg div.acts{position:static;display:flex;flex-direction:column;gap:10px;margin-top:16px}
 #shareDlg h2{margin:0 0 6px;font-size:21px}
 #shareDlg p{margin:0 0 12px;color:var(--muted)}
 #s-text{margin:0 0 16px;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--milk);white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px;max-height:40vh;overflow-y:auto;-webkit-user-select:text;user-select:text}
 #shareDlg div.acts{display:flex;flex-direction:column;gap:10px}
 </style>
+<dialog id="askDlg" aria-labelledby="a-title">
+  <h2 id="a-title">For sale price</h2>
+  <p id="a-name"></p>
+  <div class="field">
+    <label class="sr" for="a-price">For sale price</label>
+    <div class="money"><span aria-hidden="true">$</span><input id="a-price" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" enterkeyhint="done"></div>
+    <p class="err" id="a-err" hidden></p>
+  </div>
+  <div class="acts">
+    <button class="btn" id="a-save" type="button">Save price</button>
+    <button class="btn danger" id="a-clear" type="button">Remove price</button>
+    <button class="btn quiet" id="a-cancel" type="button">Cancel</button>
+  </div>
+</dialog>
 <dialog id="shareDlg" aria-labelledby="s-title">
   <h2 id="s-title">Share this item</h2>
   <p id="s-msg"></p>
@@ -306,6 +336,8 @@ function longDate(s){var d=parseDay(s);return d?d.toLocaleDateString(undefined,{
 var usd=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
 function money(c){return usd.format((c||0)/100)}
 function cost(c){return c?money(c):'Free'}
+function hasAsk(i){return typeof i.askCents==='number'}
+function paidText(i){return i.priceCents?'Paid '+money(i.priceCents):'Got it free'}
 function parseMoney(s){var t=String(s).replace(/[$,\s]/g,'');if(!/^\d*\.?\d{0,2}$/.test(t)||!/\d/.test(t))return null;return Math.round(Number(t)*100)}
 
 /* ---------- storage: IndexedDB on the phone, memory if that is unavailable ---------- */
@@ -362,8 +394,8 @@ function processPhoto(file){
 /* ---------- list ---------- */
 var items=[];
 function exampleRows(){var d=new Date(),day=function(n){var x=new Date(d);x.setDate(x.getDate()-n);return dayStr(x)};
-  return[{name:'Oak washstand',priceCents:4500,date:day(2),place:'Estate Sale'},
-         {name:'Jadeite mixing bowls, set of 3',priceCents:2800,date:day(9),place:'Online Sale'},
+  return[{name:'Oak washstand',priceCents:4500,askCents:12500,date:day(2),place:'Estate Sale'},
+         {name:'Jadeite mixing bowls, set of 3',priceCents:2800,askCents:6500,date:day(9),place:'Online Sale'},
          {name:'Enamel bread box',priceCents:1200,date:day(20),place:'Yard Sale'}]}
 function byId(id){return items.filter(function(i){return i.id===id})[0]}
 function byDate(a,b){return a.date===b.date?(b.createdAt||0)-(a.createdAt||0):(a.date<b.date?1:-1)}
@@ -387,14 +419,20 @@ function renderList(){
   if(q)rows=rows.filter(function(i){return(i.name+' '+(i.place||'')+' '+(i.notes||'')).toLowerCase().indexOf(q)>=0});
   $('q').hidden=items.length<6;$('sortbar').hidden=items.length<2;$('sort').value=sortMode;
   var total=items.reduce(function(s,i){return s+(i.priceCents||0)},0);
-  $('summary').innerHTML=real?'<b>'+items.length+'</b> '+(items.length===1?'item':'items')+' &middot; <b>'+esc(money(total))+'</b> spent':"Junkin' finds. Nothing saved yet.";
+  var priced=items.filter(hasAsk),askTotal=priced.reduce(function(s,i){return s+i.askCents},0),unpriced=items.length-priced.length;
+  var profit=priced.reduce(function(s,i){return s+i.askCents-(i.priceCents||0)},0);
+  $('summary').innerHTML=real?'<b>'+items.length+'</b> '+(items.length===1?'item':'items')+' &middot; <b>'+esc(money(total))+'</b> spent'+
+    (priced.length?'<span class="stats"><span>For sale <b>'+esc(money(askTotal))+'</b></span><span>Potential profit <b>'+esc(money(profit))+'</b></span>'+(unpriced?'<span><small>'+unpriced+' not priced yet</small></span>':'')+'</span>':''):"Junkin' finds. Nothing saved yet.";
   $('list').innerHTML=rows.map(function(i){
     var th=i.photos&&i.photos[0]?'<img src="'+esc(i.photos[0].thumb)+'" alt="">':TAG_SVG;
     var meta=[shortDate(i.date),i.place].filter(Boolean).join(' \u00b7 ');
+    var el=real?'button type="button" data-ask="'+esc(i.id)+'"':'span',end=real?'button':'span';
+    var ask=hasAsk(i)?'<'+el+' class="tag"'+(real?' aria-label="For sale price '+esc(money(i.askCents))+'. Tap to change."':'')+'>'+esc(money(i.askCents))+'</'+end+'>'
+                     :'<'+el+' class="setprice">Set price</'+end+'>';
     return'<li class="row'+(real?'" data-id="'+esc(i.id)+'"':' ex"')+'>'+(real?ACTS:'')+
-      '<button class="open slide" type="button"'+(real?'':' disabled')+'><span class="thumb">'+th+'</span>'+
-      '<span class="rtxt">'+(real?'':'<span class="pill">Example</span>')+'<span class="rname">'+esc(i.name)+'</span><span class="rmeta">'+esc(meta)+'</span></span>'+
-      '<span class="tag">'+esc(cost(i.priceCents))+'</span></button></li>'}).join('');
+      '<div class="slide"><button class="open" type="button"'+(real?'':' disabled')+'><span class="thumb">'+th+'</span>'+
+      '<span class="rtxt">'+(real?'':'<span class="pill">Example</span>')+'<span class="rname">'+esc(i.name)+'</span><span class="rmeta">'+esc(meta)+'</span></span></button>'+
+      '<span class="side">'+ask+'<span class="paid">'+esc(paidText(i))+'</span></span></div></li>'}).join('');
   openRow=null;if(sorter)sorter.option('disabled',!real||!!q);
   var hint=$('hint');
   if(!real){hint.hidden=false;hint.textContent='These three are examples. They go away when you save your first item.'}
@@ -418,6 +456,7 @@ list.addEventListener('pointerup',endSwipe);list.addEventListener('pointercancel
 document.addEventListener('pointerdown',function(e){if(openRow&&!openRow.contains(e.target))closeOpenRow()});
 list.addEventListener('click',function(e){
   if(swallow){swallow=false;return}
+  var t=e.target.closest('[data-ask]');if(t){if(openRow){closeOpenRow();return}openAsk(byId(t.getAttribute('data-ask')));return}
   var a=e.target.closest('[data-act]');
   if(a){var row=a.closest('.row'),it=byId(row.getAttribute('data-id')),k=a.getAttribute('data-act');setRow(row,false);if(!it)return;
     if(k==='share')shareItem(it);else if(k==='edit')openForm(it);else removeItem(it);return}
@@ -514,6 +553,7 @@ $('f-save').addEventListener('click',function(){
   var item={id:id,name:name||'Untitled find',priceCents:cents,date:date,place:getPlace(),notes:$('f-notes').value.trim(),geo:prev&&prev.geo||null,
     photos:d.photos.map(function(p){return{id:p.id,thumb:p.thumb}}),createdAt:prev?prev.createdAt:now,updatedAt:now};
   if(prev&&typeof prev.order==='number')item.order=prev.order;
+  if(prev&&hasAsk(prev))item.askCents=prev.askCents;
   var fresh=d.photos.filter(function(p){return p.buf}).map(function(p){return{id:p.id,itemId:id,type:p.type,buf:p.buf}});
   $('f-save').disabled=true;
   store.save(item,fresh,d.removed).then(function(){
@@ -528,8 +568,11 @@ $('f-save').addEventListener('click',function(){
 var detailId=null,detailUrls=[],detailDlg=$('detailDlg'),strip=$('d-strip');
 function freeUrls(){detailUrls.forEach(function(u){URL.revokeObjectURL(u)});detailUrls=[]}
 function fillDetail(it){
-  $('d-name').textContent=it.name;$('d-price').textContent=cost(it.priceCents);$('d-date').textContent=longDate(it.date);
+  $('d-name').textContent=it.name;$('d-date').textContent=longDate(it.date);
+  var has=hasAsk(it);$('d-ask').hidden=!has;$('d-ask').textContent=has?money(it.askCents):'';$('d-setask').hidden=has;
+  $('d-paid').textContent=(has?'For sale price \u00b7 ':'')+paidText(it);
   var f='';
+  if(has)f+='<div><dt>Potential profit</dt><dd>'+esc(money(it.askCents-(it.priceCents||0)))+'</dd></div>';
   if(it.place)f+='<div><dt>From</dt><dd>'+esc(it.place)+'</dd></div>';
   if(it.notes)f+='<div><dt>Notes</dt><dd>'+esc(it.notes)+'</dd></div>';
   $('d-facts').innerHTML=f;$('d-facts').hidden=!f;
@@ -594,6 +637,26 @@ $('s-copy').addEventListener('click',function(){var b=this;
   try{navigator.clipboard.writeText(shareData.text).then(function(){b.textContent='Copied'},no)}catch(e){no()}});
 $('s-close').addEventListener('click',function(){shareDlg.close()});
 $('d-share').addEventListener('click',function(){shareItem(byId(detailId))});
+
+/* ---------- for-sale price: one small box, opened from the tag on a row or on the item's screen ---------- */
+var askDlg=$('askDlg'),askId=null;
+function openAsk(it){if(!it)return;askId=it.id;var has=hasAsk(it),inp=$('a-price');
+  $('a-name').textContent=it.name+' \u00b7 '+paidText(it).toLowerCase();
+  inp.value=has?(it.askCents/100).toFixed(2):'';$('a-clear').hidden=!has;showErr('a-err','');
+  if(!askDlg.open)askDlg.showModal();inp.focus();try{inp.select()}catch(e){}}
+function saveAsk(cents){var it=byId(askId);if(!it){askDlg.close();return}
+  var had=hasAsk(it),before=it.askCents;if(cents===null)delete it.askCents;else it.askCents=cents;it.updatedAt=Date.now();
+  store.save(it,[],[]).then(function(){askDlg.close();renderList();if(detailId===it.id)fillDetail(it)},
+    function(){if(had)it.askCents=before;else delete it.askCents;showErr('a-err','The price could not be saved. The phone may be low on storage.')})}
+$('a-save').addEventListener('click',function(){var c=parseMoney($('a-price').value);
+  if(c===null||c<=0){showErr('a-err','Type the for-sale price as a number, like 125 or 125.00.');$('a-price').focus();return}
+  saveAsk(c)});
+$('a-price').addEventListener('input',function(){showErr('a-err','')});
+$('a-price').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();$('a-save').click()}});
+$('a-clear').addEventListener('click',function(){saveAsk(null)});
+$('a-cancel').addEventListener('click',function(){askDlg.close()});
+$('d-ask').addEventListener('click',function(){openAsk(byId(detailId))});
+$('d-setask').addEventListener('click',function(){openAsk(byId(detailId))});
 
 $('addBtn').addEventListener('click',function(){openForm(null)});
 
