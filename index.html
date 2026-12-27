@@ -383,6 +383,8 @@ function money(c){return usd.format((c||0)/100)}
 function cost(c){return c?money(c):'Free'}
 function hasAsk(i){return typeof i.askCents==='number'}
 function hasSold(i){return typeof i.soldCents==='number'}
+function pct(x){var r=Math.round(Math.abs(x)*100);return r===0&&x!==0?'under 1%':r+'%'}
+function cap(t){return t.charAt(0).toUpperCase()+t.slice(1)}
 function gainText(c){return(c<0?'Loss ':'Profit ')+money(Math.abs(c))}
 function paidText(i){return i.priceCents?'Paid '+money(i.priceCents):'Got it free'}
 function parseMoney(s){var t=String(s).replace(/[$,\s]/g,'');if(!/^\d*\.?\d{0,2}$/.test(t)||!/\d/.test(t))return null;return Math.round(Number(t)*100)}
@@ -477,8 +479,10 @@ function renderList(){
   $('tab-junk').setAttribute('aria-selected',sold?'false':'true');$('tab-sold').setAttribute('aria-selected',sold?'true':'false');
   var n=mine.length,total=mine.reduce(function(s,i){return s+(i.priceCents||0)},0),html;
   if(sold){
-    var sales=mine.reduce(function(s,i){return s+i.soldCents},0);
-    html=n?'<b>'+n+'</b> sold &middot; <b>'+esc(money(sales))+'</b> in sales<span class="stats"><span>Paid <b>'+esc(money(total))+'</b></span><span>'+(sales-total<0?'Loss':'Profit')+' <b>'+esc(money(Math.abs(sales-total)))+'</b></span></span>':'Nothing sold yet.';
+    var sales=mine.reduce(function(s,i){return s+i.soldCents},0),avg='';
+    var asked=mine.filter(function(i){return hasAsk(i)&&i.askCents>0}),askSum=asked.reduce(function(s,i){return s+i.askCents},0),gotSum=asked.reduce(function(s,i){return s+i.soldCents},0);
+    if(asked.length){var x=(askSum-gotSum)/askSum;avg='<span>'+(x<0?'Average <b>'+esc(pct(x))+'</b> over asking':'Average discount <b>'+(x===0?'none':esc(pct(x)))+'</b>')+'</span>'}
+    html=n?'<b>'+n+'</b> sold &middot; <b>'+esc(money(sales))+'</b> in sales<span class="stats"><span>Paid <b>'+esc(money(total))+'</b></span><span>'+(sales-total<0?'Loss':'Profit')+' <b>'+esc(money(Math.abs(sales-total)))+'</b></span>'+avg+'</span>':'Nothing sold yet.';
   }else{
     var priced=mine.filter(hasAsk),askTotal=priced.reduce(function(s,i){return s+i.askCents},0),unpriced=n-priced.length;
     var profit=priced.reduce(function(s,i){return s+i.askCents-(i.priceCents||0)},0);
@@ -650,7 +654,8 @@ function fillDetail(it){
   var f='';
   if(sold){var g=it.soldCents-(it.priceCents||0);
     f+='<div><dt>'+(g<0?'Loss':'Profit')+'</dt><dd>'+esc(money(Math.abs(g)))+'</dd></div><div><dt>Sold on</dt><dd>'+esc(longDate(it.soldDate))+'</dd></div>';
-    if(has)f+='<div><dt>Was for sale at</dt><dd>'+esc(money(it.askCents))+'</dd></div>'}
+    if(has&&it.askCents>0){var x=(it.askCents-it.soldCents)/it.askCents,asked=' (asked '+money(it.askCents)+')';
+      f+=x>0?'<div><dt>Discount</dt><dd>'+esc(cap(pct(x))+asked)+'</dd></div>':x<0?'<div><dt>Over asking</dt><dd>'+esc(cap(pct(x))+asked)+'</dd></div>':'<div><dt>Discount</dt><dd>None, sold at full price</dd></div>'}}
   else if(has)f+='<div><dt>Potential profit</dt><dd>'+esc(money(it.askCents-(it.priceCents||0)))+'</dd></div>';
   if(it.place)f+='<div><dt>From</dt><dd>'+esc(it.place)+'</dd></div>';
   if(it.notes)f+='<div><dt>Notes</dt><dd>'+esc(it.notes)+'</dd></div>';
