@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Peavine Local JNKN</title>
-<meta name="claude:search" content="A phone-sized log for a vintage and antique reselling booth. Add each item with photos, what it cost or that it was free, the date, where it came from and notes, then set a for-sale price on each one and see the potential profit, and browse, search, sort, reorder, share, edit or delete entries. Items are listed with thumbnail photos and manila price tags on a pale green background. Also called an inventory tracker or buy log for antiques, flea market finds and junkin'.">
+<meta name="claude:search" content="A phone-sized log for a vintage and antique reselling booth. Add each item with photos, what it cost or that it was free, the date, where it came from and notes, then set a for-sale price on each one and see the potential profit, and browse, search, sort, reorder, share, edit or delete entries. Items stay in the Junkyard list until they are marked sold, then move to the Sold list with the sale price and profit. Items are listed with thumbnail photos and manila price tags on a pale green background. Also called an inventory tracker or buy log for antiques, flea market finds and junkin'.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Peavine Local">
@@ -43,12 +43,21 @@ img{max-width:100%}
 .top{padding:calc(18px + env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) 14px max(18px,env(safe-area-inset-left));max-width:640px;margin:0 auto}
 .eyebrow{font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:0}
 .mark{font:700 56px/1 var(--display);letter-spacing:.06em;margin:2px 0 0;color:var(--jade)}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 10px}
+.tab{min-height:52px;padding:0 8px;border-radius:12px;border:2px solid var(--jade);background:transparent;color:var(--jade);font-weight:700;font-size:18px;display:flex;align-items:center;justify-content:center;gap:8px}
+.tab span{min-width:28px;padding:1px 8px;border-radius:99px;background:var(--jade-soft);color:var(--ink);font-size:14px;font-variant-numeric:tabular-nums}
+.tab[aria-selected="true"]{background:var(--jade);color:var(--on-jade)}
+.tab[aria-selected="true"] span{background:var(--on-jade);color:var(--jade)}
 .sub{margin:6px 0 0;font-size:17px;color:var(--muted)}
 .sub b{color:var(--ink);font-variant-numeric:tabular-nums}
 </style>
 <header class="top">
   <p class="eyebrow">Peavine Local</p>
   <h1 class="mark">JNKN</h1>
+  <div class="tabs" role="tablist" aria-label="Lists">
+    <button class="tab" id="tab-junk" type="button" role="tab" aria-selected="true">Junkyard <span id="n-junk">0</span></button>
+    <button class="tab" id="tab-sold" type="button" role="tab" aria-selected="false">Sold <span id="n-sold">0</span></button>
+  </div>
   <p class="sub" id="summary">Junkin' finds</p>
 </header>
 
@@ -78,12 +87,13 @@ button.tag{border:0;font:inherit;font-weight:700}
 .stats{display:flex;flex-wrap:wrap;gap:0 16px}
 .stats span{white-space:nowrap}
 .acts{position:absolute;top:0;right:0;bottom:0;display:flex}
-.act{width:64px;padding:0;border:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:13px;font-weight:700}
+.act{width:60px;padding:0;border:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:13px;font-weight:700}
 .act svg{width:24px;height:24px}
 .act:focus,.act:focus-visible{outline:none}
 .act.share{background:var(--jade);color:var(--on-jade)}
 .act.edit{background:var(--jade-soft);color:var(--ink)}
 .act.del{background:var(--rust);color:var(--on-rust)}
+.act.sold{background:var(--tag);color:var(--tag-ink)}
 .thumb{flex:none;width:68px;height:68px;border-radius:9px;overflow:hidden;background:var(--jade-soft);display:grid;place-items:center;color:var(--jade)}
 .thumb img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;-webkit-user-drag:none}
 .thumb svg{width:30px;height:30px}
@@ -124,7 +134,7 @@ button.tag{border:0;font:inherit;font-weight:700}
   <ul class="list" id="list"></ul>
   <p class="hint" id="hint" hidden></p>
 </main>
-<div class="dock">
+<div class="dock" id="dock">
   <button class="btn" id="addBtn" type="button">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
     Add Item
@@ -260,7 +270,8 @@ dialog.full[open]{display:flex;flex-direction:column}
     <div class="dprice"><span class="dask"><button class="tag" id="d-ask" type="button"></button><button class="setprice" id="d-setask" type="button">Set for-sale price</button><span class="paid" id="d-paid"></span></span><span id="d-date"></span></div>
     <dl class="facts" id="d-facts"></dl>
     <div class="dacts">
-      <button class="btn wide" id="d-share" type="button">
+      <button class="btn wide" id="d-sold" type="button">Mark as sold</button>
+      <button class="btn quiet wide" id="d-share" type="button">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><path d="M8 8l4-4 4 4"/><path d="M7.500 11H5.500v9h13v-9h-2"/></svg>
         Share
       </button>
@@ -287,10 +298,12 @@ dialog.full[open]{display:flex;flex-direction:column}
 
 <style>
 #shareDlg{width:min(92vw,420px);border-radius:16px;padding:22px;background:var(--card)}
-#askDlg{width:min(92vw,380px);border-radius:16px;padding:22px;background:var(--card)}
-#askDlg h2{margin:0 0 4px;font-size:21px}
-#askDlg>p{margin:0 0 14px;color:var(--muted);overflow-wrap:anywhere}
-#askDlg div.acts{position:static;display:flex;flex-direction:column;gap:10px;margin-top:16px}
+#askDlg,#soldDlg{width:min(92vw,380px);border-radius:16px;padding:22px;background:var(--card)}
+#askDlg h2,#soldDlg h2{margin:0 0 4px;font-size:21px}
+#askDlg>p,#soldDlg>p{margin:0 0 14px;color:var(--muted);overflow-wrap:anywhere}
+#askDlg div.acts,#soldDlg div.acts{position:static;display:flex;flex-direction:column;gap:10px;margin-top:16px}
+#soldDlg .field+.field{margin-top:12px}
+#soldDlg>p.err{margin:10px 0 0;color:var(--rust)}
 #shareDlg h2{margin:0 0 6px;font-size:21px}
 #shareDlg p{margin:0 0 12px;color:var(--muted)}
 #s-text{margin:0 0 16px;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--milk);white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px;max-height:40vh;overflow-y:auto;-webkit-user-select:text;user-select:text}
@@ -308,6 +321,24 @@ dialog.full[open]{display:flex;flex-direction:column}
     <button class="btn" id="a-save" type="button">Save price</button>
     <button class="btn danger" id="a-clear" type="button">Remove price</button>
     <button class="btn quiet" id="a-cancel" type="button">Cancel</button>
+  </div>
+</dialog>
+<dialog id="soldDlg" aria-labelledby="so-title">
+  <h2 id="so-title">Mark as sold</h2>
+  <p id="so-name"></p>
+  <div class="field">
+    <label for="so-price">Sold for</label>
+    <div class="money"><span aria-hidden="true">$</span><input id="so-price" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" enterkeyhint="done"></div>
+  </div>
+  <div class="field">
+    <label for="so-date">Date sold</label>
+    <input id="so-date" type="date">
+  </div>
+  <p class="err" id="so-err" hidden></p>
+  <div class="acts">
+    <button class="btn" id="so-save" type="button">Mark as sold</button>
+    <button class="btn quiet" id="so-undo" type="button">Move back to Junkyard</button>
+    <button class="btn quiet" id="so-cancel" type="button">Cancel</button>
   </div>
 </dialog>
 <dialog id="shareDlg" aria-labelledby="s-title">
@@ -334,6 +365,7 @@ var SHARE_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 var ACTS='<div class="acts"><button class="act share" type="button" tabindex="-1" data-act="share">'+SHARE_SVG+'Share</button>'+
   '<button class="act edit" type="button" tabindex="-1" data-act="edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16.500 4.500l3 3L8 19z"/><path d="M14 7l3 3"/></svg>Edit</button>'+
   '<button class="act del" type="button" tabindex="-1" data-act="delete"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14"/><path d="M9 7V4.500h6V7"/><path d="M7 7l1 13h8l1-13"/></svg>Delete</button></div>';
+var ACTS_JUNK=ACTS.replace('<div class="acts">','<div class="acts"><button class="act sold" type="button" tabindex="-1" data-act="sold"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="M8.300 12.300l2.500 2.500 4.900-5.300"/></svg>Sold</button>');
 
 /* ---------- small helpers ---------- */
 function uid(){try{return crypto.randomUUID()}catch(e){return Date.now().toString(36)+Math.random().toString(36).slice(2,10)}}
@@ -348,6 +380,8 @@ var usd=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
 function money(c){return usd.format((c||0)/100)}
 function cost(c){return c?money(c):'Free'}
 function hasAsk(i){return typeof i.askCents==='number'}
+function hasSold(i){return typeof i.soldCents==='number'}
+function gainText(c){return(c<0?'Loss ':'Profit ')+money(Math.abs(c))}
 function paidText(i){return i.priceCents?'Paid '+money(i.priceCents):'Got it free'}
 function parseMoney(s){var t=String(s).replace(/[$,\s]/g,'');if(!/^\d*\.?\d{0,2}$/.test(t)||!/\d/.test(t))return null;return Math.round(Number(t)*100)}
 
@@ -409,7 +443,9 @@ function exampleRows(){var d=new Date(),day=function(n){var x=new Date(d);x.setD
          {name:'Jadeite mixing bowls, set of 3',priceCents:2800,askCents:6500,date:day(9),place:'Online Sale'},
          {name:'Enamel bread box',priceCents:1200,date:day(20),place:'Yard Sale'}]}
 function byId(id){return items.filter(function(i){return i.id===id})[0]}
-function byDate(a,b){return a.date===b.date?(b.createdAt||0)-(a.createdAt||0):(a.date<b.date?1:-1)}
+var tab='junk';   /* which list is showing: 'junk' (unsold) or 'sold' */
+function dkey(i){return tab==='sold'&&i.soldDate?i.soldDate:i.date}
+function byDate(a,b){var x=dkey(a),y=dkey(b);return x===y?(b.createdAt||0)-(a.createdAt||0):(x<y?1:-1)}
 var SORTS={
   newest:byDate,
   oldest:function(a,b){return -byDate(a,b)},
@@ -425,53 +461,71 @@ try{var sm=localStorage.getItem(SORT_KEY);if(sm&&SORTS[sm])sortMode=sm}catch(e){
 function setSort(m){sortMode=SORTS[m]?m:'newest';$('sort').value=sortMode;try{localStorage.setItem(SORT_KEY,sortMode)}catch(e){}}
 function sortItems(){items.sort(SORTS[sortMode])}
 function renderList(){
-  var real=items.length>0,q=real?$('q').value.trim().toLowerCase():'';
-  var rows=real?items:exampleRows();
+  var real=items.length>0,sold=tab==='sold',mine=items.filter(function(i){return hasSold(i)===sold});
+  var ex=!real&&!sold,q=mine.length?$('q').value.trim().toLowerCase():'';
+  var rows=ex?exampleRows():mine.slice();
   if(q)rows=rows.filter(function(i){return(i.name+' '+(i.place||'')+' '+(i.notes||'')).toLowerCase().indexOf(q)>=0});
-  $('q').hidden=items.length<6;$('sortbar').hidden=items.length<2;$('sort').value=sortMode;
-  var total=items.reduce(function(s,i){return s+(i.priceCents||0)},0);
-  var priced=items.filter(hasAsk),askTotal=priced.reduce(function(s,i){return s+i.askCents},0),unpriced=items.length-priced.length;
-  var profit=priced.reduce(function(s,i){return s+i.askCents-(i.priceCents||0)},0);
-  $('summary').innerHTML=real?'<b>'+items.length+'</b> '+(items.length===1?'item':'items')+' &middot; <b>'+esc(money(total))+'</b> spent'+
-    (priced.length?'<span class="stats"><span>For sale <b>'+esc(money(askTotal))+'</b></span><span>Potential profit <b>'+esc(money(profit))+'</b></span>'+(unpriced?'<span><small>'+unpriced+' not priced yet</small></span>':'')+'</span>':''):"Junkin' finds. Nothing saved yet.";
+  $('q').hidden=mine.length<6;$('sortbar').hidden=mine.length<2;$('sort').value=sortMode;$('dock').hidden=sold;
+  var nSold=items.filter(hasSold).length;$('n-junk').textContent=items.length-nSold;$('n-sold').textContent=nSold;
+  $('tab-junk').setAttribute('aria-selected',sold?'false':'true');$('tab-sold').setAttribute('aria-selected',sold?'true':'false');
+  var n=mine.length,total=mine.reduce(function(s,i){return s+(i.priceCents||0)},0),html;
+  if(sold){
+    var sales=mine.reduce(function(s,i){return s+i.soldCents},0);
+    html=n?'<b>'+n+'</b> sold &middot; <b>'+esc(money(sales))+'</b> in sales<span class="stats"><span>Paid <b>'+esc(money(total))+'</b></span><span>'+(sales-total<0?'Loss':'Profit')+' <b>'+esc(money(Math.abs(sales-total)))+'</b></span></span>':'Nothing sold yet.';
+  }else{
+    var priced=mine.filter(hasAsk),askTotal=priced.reduce(function(s,i){return s+i.askCents},0),unpriced=n-priced.length;
+    var profit=priced.reduce(function(s,i){return s+i.askCents-(i.priceCents||0)},0);
+    html=n?'<b>'+n+'</b> '+(n===1?'item':'items')+' &middot; <b>'+esc(money(total))+'</b> spent'+
+      (priced.length?'<span class="stats"><span>For sale <b>'+esc(money(askTotal))+'</b></span><span>Potential profit <b>'+esc(money(profit))+'</b></span>'+(unpriced?'<span><small>'+unpriced+' not priced yet</small></span>':'')+'</span>':'')
+      :(real?'The Junkyard is empty. Everything has sold.':"Junkin' finds. Nothing saved yet.");
+  }
+  $('summary').innerHTML=html;
   $('list').innerHTML=rows.map(function(i){
-    var th=i.photos&&i.photos[0]?'<img src="'+esc(i.photos[0].thumb)+'" alt="">':TAG_SVG;
-    var meta=[shortDate(i.date),i.place].filter(Boolean).join(' \u00b7 ');
-    var el=real?'button type="button" data-ask="'+esc(i.id)+'"':'span',end=real?'button':'span';
-    var ask=hasAsk(i)?'<'+el+' class="tag"'+(real?' aria-label="For sale price '+esc(money(i.askCents))+'. Tap to change."':'')+'>'+esc(money(i.askCents))+'</'+end+'>'
-                     :'<'+el+' class="setprice">Set price</'+end+'>';
-    return'<li class="row'+(real?'" data-id="'+esc(i.id)+'"':' ex"')+'>'+(real?ACTS:'')+
-      '<div class="slide"><button class="open" type="button"'+(real?'':' disabled')+'><span class="thumb">'+th+'</span>'+
-      '<span class="rtxt">'+(real?'':'<span class="pill">Example</span>')+'<span class="rname">'+esc(i.name)+'</span><span class="rmeta">'+esc(meta)+'</span></span></button>'+
-      '<span class="side">'+ask+'<span class="paid">'+esc(paidText(i))+'</span></span></div></li>'}).join('');
-  openRow=null;if(sorter)sorter.option('disabled',!real||!!q);
-  var hint=$('hint');
-  if(!real){hint.hidden=false;hint.textContent='These three are examples. They go away when you save your first item.'}
-  else if(q&&!rows.length){hint.hidden=false;hint.textContent='Nothing matches \u201c'+$('q').value.trim()+'\u201d.'}
-  else{hint.hidden=false;hint.textContent=items.length>1&&sorter?'Swipe an entry to the left for Share, Edit and Delete. Press and hold an entry, then drag it up or down, to put the list in your own order.':'Swipe an entry to the left for Share, Edit and Delete.'}
+    var live=!ex,th=i.photos&&i.photos[0]?'<img src="'+esc(i.photos[0].thumb)+'" alt="">':TAG_SVG;
+    var meta=[sold?'Sold '+shortDate(i.soldDate||i.date):shortDate(i.date),i.place].filter(Boolean).join(' \u00b7 ');
+    var el=live?'button type="button" data-'+(sold?'sold':'ask')+'="'+esc(i.id)+'"':'span',end=live?'button':'span',side;
+    if(sold)side='<'+el+' class="tag" aria-label="Sold for '+esc(money(i.soldCents))+'. Tap to change.">'+esc(money(i.soldCents))+'</'+end+'><span class="paid">'+esc(gainText(i.soldCents-(i.priceCents||0)))+'</span>';
+    else side=(hasAsk(i)?'<'+el+' class="tag"'+(live?' aria-label="For sale price '+esc(money(i.askCents))+'. Tap to change."':'')+'>'+esc(money(i.askCents))+'</'+end+'>'
+                        :'<'+el+' class="setprice">Set price</'+end+'>')+'<span class="paid">'+esc(paidText(i))+'</span>';
+    return'<li class="row'+(live?'" data-id="'+esc(i.id)+'"':' ex"')+'>'+(live?(sold?ACTS:ACTS_JUNK):'')+
+      '<div class="slide"><button class="open" type="button"'+(live?'':' disabled')+'><span class="thumb">'+th+'</span>'+
+      '<span class="rtxt">'+(live?'':'<span class="pill">Example</span>')+'<span class="rname">'+esc(i.name)+'</span><span class="rmeta">'+esc(meta)+'</span></span></button>'+
+      '<span class="side">'+side+'</span></div></li>'}).join('');
+  openRow=null;if(sorter)sorter.option('disabled',ex||!n||!!q);
+  var hint=$('hint'),drag=n>1&&sorter?' Press and hold an entry, then drag it up or down, to put the list in your own order.':'';
+  hint.hidden=false;
+  if(ex)hint.textContent='These three are examples. They go away when you save your first item.';
+  else if(q&&!rows.length)hint.textContent='Nothing matches \u201c'+$('q').value.trim()+'\u201d.';
+  else if(!n){if(sold)hint.textContent='When something sells, swipe it to the left in the Junkyard and tap Sold, or open it and tap Mark as sold.';else hint.hidden=true}
+  else hint.textContent='Swipe an entry to the left for '+(sold?'Share, Edit and Delete.':'Sold, Share, Edit and Delete.')+drag;
 }
+function setTab(t){tab=t==='sold'?'sold':'junk';$('q').value='';sortItems();renderList();try{window.scrollTo(0,0)}catch(e){}}
+$('tab-junk').addEventListener('click',function(){setTab('junk')});
+$('tab-sold').addEventListener('click',function(){setTab('sold')});
 /* tap a row to open it; swipe it left for Share, Edit, Delete */
-var ACT_W=192,sw=null,openRow=null,swallow=false,list=$('list');
-function setRow(row,open){var sl=row.querySelector('.slide');sl.style.transition='transform .18s ease-out';sl.style.transform=open?'translateX(-'+ACT_W+'px)':'';
+var sw=null,openRow=null,swallow=false,list=$('list');
+function actW(row){var a=row.querySelector('.acts');return a?a.offsetWidth:0}
+function setRow(row,open){var sl=row.querySelector('.slide');sl.style.transition='transform .18s ease-out';sl.style.transform=open?'translateX(-'+actW(row)+'px)':'';
   row.classList.toggle('swiped',open);if(open)openRow=row;else if(openRow===row)openRow=null}
 function closeOpenRow(){if(openRow)setRow(openRow,false)}
 list.addEventListener('pointerdown',function(e){var sl=e.target.closest('.row[data-id] .slide');if(!sl||(e.pointerType==='mouse'&&e.button!==0))return;
-  var row=sl.parentNode;sw={row:row,sl:sl,x:e.clientX,y:e.clientY,base:row.classList.contains('swiped')?-ACT_W:0,drag:false,id:e.pointerId,off:0}});
+  var row=sl.parentNode,w=actW(row);sw={row:row,sl:sl,w:w,x:e.clientX,y:e.clientY,base:row.classList.contains('swiped')?-w:0,drag:false,id:e.pointerId,off:0}});
 list.addEventListener('pointermove',function(e){if(!sw||e.pointerId!==sw.id)return;var dx=e.clientX-sw.x,dy=e.clientY-sw.y;
   if(!sw.drag){if(Math.abs(dx)<10||Math.abs(dx)<Math.abs(dy))return;sw.drag=true;if(openRow&&openRow!==sw.row)closeOpenRow();try{sw.sl.setPointerCapture(sw.id)}catch(err){}}
-  sw.off=Math.max(-ACT_W-24,Math.min(0,sw.base+dx));sw.sl.style.transition='none';sw.sl.style.transform='translateX('+sw.off+'px)'});
+  sw.off=Math.max(-sw.w-24,Math.min(0,sw.base+dx));sw.sl.style.transition='none';sw.sl.style.transform='translateX('+sw.off+'px)'});
 function endSwipe(e){if(!sw||e.pointerId!==sw.id)return;var w=sw;sw=null;if(!w.drag)return;
   swallow=true;setTimeout(function(){swallow=false},350);
-  var open=e.type==='pointercancel'?w.base<0:(w.base===0?w.off<-56:w.off<-ACT_W+56);setRow(w.row,open)}
+  var open=e.type==='pointercancel'?w.base<0:(w.base===0?w.off<-56:w.off<-w.w+56);setRow(w.row,open)}
 list.addEventListener('pointerup',endSwipe);list.addEventListener('pointercancel',endSwipe);
 document.addEventListener('pointerdown',function(e){if(openRow&&!openRow.contains(e.target))closeOpenRow()});
 list.addEventListener('click',function(e){
   if(swallow){swallow=false;return}
-  var t=e.target.closest('[data-ask]');if(t){if(openRow){closeOpenRow();return}openAsk(byId(t.getAttribute('data-ask')));return}
+  var t=e.target.closest('[data-ask],[data-sold]');
+  if(t){if(openRow){closeOpenRow();return}var sid=t.getAttribute('data-sold');if(sid)openSold(byId(sid));else openAsk(byId(t.getAttribute('data-ask')));return}
   var a=e.target.closest('[data-act]');
   if(a){var row=a.closest('.row'),it=byId(row.getAttribute('data-id')),k=a.getAttribute('data-act');setRow(row,false);if(!it)return;
     try{a.blur()}catch(err){}
-    if(k==='share')shareItem(it);else if(k==='edit')openForm(it);else removeItem(it);return}
+    if(k==='sold')openSold(it);else if(k==='share')shareItem(it);else if(k==='edit')openForm(it);else removeItem(it);return}
   var r=e.target.closest('.row[data-id]');if(!r)return;
   if(openRow){closeOpenRow();return}
   openDetail(r.getAttribute('data-id'))});
@@ -566,6 +620,7 @@ $('f-save').addEventListener('click',function(){
     photos:d.photos.map(function(p){return{id:p.id,thumb:p.thumb}}),createdAt:prev?prev.createdAt:now,updatedAt:now};
   if(prev&&typeof prev.order==='number')item.order=prev.order;
   if(prev&&hasAsk(prev))item.askCents=prev.askCents;
+  if(prev&&hasSold(prev)){item.soldCents=prev.soldCents;item.soldDate=prev.soldDate}
   var fresh=d.photos.filter(function(p){return p.buf}).map(function(p){return{id:p.id,itemId:id,type:p.type,buf:p.buf}});
   $('f-save').disabled=true;
   store.save(item,fresh,d.removed).then(function(){
@@ -581,10 +636,15 @@ var detailId=null,detailUrls=[],detailDlg=$('detailDlg'),strip=$('d-strip');
 function freeUrls(){detailUrls.forEach(function(u){URL.revokeObjectURL(u)});detailUrls=[]}
 function fillDetail(it){
   $('d-name').textContent=it.name;$('d-date').textContent=longDate(it.date);
-  var has=hasAsk(it);$('d-ask').hidden=!has;$('d-ask').textContent=has?money(it.askCents):'';$('d-setask').hidden=has;
-  $('d-paid').textContent=(has?'For sale price \u00b7 ':'')+paidText(it);
+  var has=hasAsk(it),sold=hasSold(it);
+  $('d-ask').hidden=!(has||sold);$('d-ask').textContent=sold?money(it.soldCents):(has?money(it.askCents):'');$('d-setask').hidden=has||sold;
+  $('d-paid').textContent=(sold?'Sold for \u00b7 ':(has?'For sale price \u00b7 ':''))+paidText(it);
+  $('d-sold').textContent=sold?'Sale details':'Mark as sold';
   var f='';
-  if(has)f+='<div><dt>Potential profit</dt><dd>'+esc(money(it.askCents-(it.priceCents||0)))+'</dd></div>';
+  if(sold){var g=it.soldCents-(it.priceCents||0);
+    f+='<div><dt>'+(g<0?'Loss':'Profit')+'</dt><dd>'+esc(money(Math.abs(g)))+'</dd></div><div><dt>Sold on</dt><dd>'+esc(longDate(it.soldDate))+'</dd></div>';
+    if(has)f+='<div><dt>Was for sale at</dt><dd>'+esc(money(it.askCents))+'</dd></div>'}
+  else if(has)f+='<div><dt>Potential profit</dt><dd>'+esc(money(it.askCents-(it.priceCents||0)))+'</dd></div>';
   if(it.place)f+='<div><dt>From</dt><dd>'+esc(it.place)+'</dd></div>';
   if(it.notes)f+='<div><dt>Notes</dt><dd>'+esc(it.notes)+'</dd></div>';
   $('d-facts').innerHTML=f;$('d-facts').hidden=!f;
@@ -667,20 +727,44 @@ $('a-price').addEventListener('input',function(){showErr('a-err','')});
 $('a-price').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();$('a-save').click()}});
 $('a-clear').addEventListener('click',function(){saveAsk(null)});
 $('a-cancel').addEventListener('click',function(){askDlg.close()});
-$('d-ask').addEventListener('click',function(){openAsk(byId(detailId))});
+$('d-ask').addEventListener('click',function(){var it=byId(detailId);if(it&&hasSold(it))openSold(it);else openAsk(it)});
 $('d-setask').addEventListener('click',function(){openAsk(byId(detailId))});
+
+/* ---------- sold: what it actually sold for, and when. Sold items move from the Junkyard to the Sold list. ---------- */
+var soldDlg=$('soldDlg'),soldId=null;
+function openSold(it){if(!it)return;soldId=it.id;var was=hasSold(it),inp=$('so-price');
+  $('so-title').textContent=was?'Sale details':'Mark as sold';$('so-save').textContent=was?'Save':'Mark as sold';$('so-undo').hidden=!was;
+  $('so-name').textContent=it.name+' \u00b7 '+paidText(it).toLowerCase()+(hasAsk(it)?' \u00b7 for sale at '+money(it.askCents):'');
+  inp.value=was?(it.soldCents/100).toFixed(2):(hasAsk(it)?(it.askCents/100).toFixed(2):'');
+  $('so-date').value=was&&it.soldDate?it.soldDate:todayStr();showErr('so-err','');
+  if(!soldDlg.open)soldDlg.showModal();inp.focus();try{inp.select()}catch(e){}}
+function saveSold(cents,date){var it=byId(soldId);if(!it){soldDlg.close();return}
+  var was=hasSold(it),c0=it.soldCents,d0=it.soldDate;
+  if(cents===null){delete it.soldCents;delete it.soldDate}else{it.soldCents=cents;it.soldDate=date}
+  it.updatedAt=Date.now();
+  store.save(it,[],[]).then(function(){soldDlg.close();sortItems();renderList();if(detailId===it.id)fillDetail(it)},
+    function(){if(was){it.soldCents=c0;it.soldDate=d0}else{delete it.soldCents;delete it.soldDate}
+      showErr('so-err','This could not be saved. The phone may be low on storage.')})}
+$('so-save').addEventListener('click',function(){var c=parseMoney($('so-price').value),d=$('so-date').value;
+  if(c===null){showErr('so-err','Type what it sold for as a number, like 125 or 125.00.');$('so-price').focus();return}
+  saveSold(c,parseDay(d)?d:todayStr())});
+$('so-price').addEventListener('input',function(){showErr('so-err','')});
+$('so-price').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();$('so-save').click()}});
+$('so-undo').addEventListener('click',function(){saveSold(null)});
+$('so-cancel').addEventListener('click',function(){soldDlg.close()});
+$('d-sold').addEventListener('click',function(){openSold(byId(detailId))});
 
 $('addBtn').addEventListener('click',function(){openForm(null)});
 
 /* ---------- start ---------- */
 function snapshot(){return{
-  q:$('q').value,detail:detailId,
+  q:$('q').value,detail:detailId,tab:tab,
   form:draft?{id:draft.id,name:$('f-name').value,price:$('f-price').value,date:$('f-date').value,dateEdited:draft.dateEdited,place:$('f-place').value,placeOther:$('f-place-other').value,notes:$('f-notes').value}:null}}
 function start(saved){
   saved=saved||{};
   openDB().then(function(d){db=d},function(){db=null;
     var n=$('notice');n.hidden=false;n.textContent='This browser view cannot save to the phone, so items added here will be gone when you close it.'})
-  .then(function(){return store.all()}).then(function(all){items=all||[];sortItems();
+  .then(function(){return store.all()}).then(function(all){items=all||[];if(saved.tab==='sold')tab='sold';sortItems();
     if(typeof saved.q==='string')$('q').value=saved.q;
     renderList();
     if(saved.detail)openDetail(saved.detail);
