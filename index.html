@@ -16,10 +16,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Stardos+Stencil:wght@700&display=swap" rel="stylesheet">
 <style>
 /* Plan: jadeite milk-glass page, crate-stencil wordmark, manila price tags as the one loud element. One column, thumb-sized controls. */
-:root{--milk:#EDF2EA;--card:#FAFBF6;--ink:#1C2826;--muted:#56665F;--line:#D3DCD0;--jade:#2C7A62;--on-jade:#FFFFFF;--jade-soft:#D3E7DC;--tag:#E9D3A1;--tag-ink:#3A2C12;--rust:#A5402A;
+:root{--milk:#EDF2EA;--card:#FAFBF6;--ink:#1C2826;--muted:#56665F;--line:#D3DCD0;--jade:#2C7A62;--on-jade:#FFFFFF;--jade-soft:#D3E7DC;--tag:#E9D3A1;--tag-ink:#3A2C12;--rust:#A5402A;--on-rust:#FFFFFF;
 --display:"Stardos Stencil","Rockwell","Georgia",serif;--body:"Atkinson Hyperlegible",-apple-system,"Helvetica Neue",Arial,sans-serif;color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--milk:#121A18;--card:#1A2522;--ink:#E7EEE8;--muted:#9FB2AA;--line:#2C3A35;--jade:#5BBB98;--on-jade:#0E1513;--jade-soft:#22382F;--tag:#CDB57E;--tag-ink:#2A200C;--rust:#E58268;color-scheme:dark}}
-:root[data-theme="dark"]{--milk:#121A18;--card:#1A2522;--ink:#E7EEE8;--muted:#9FB2AA;--line:#2C3A35;--jade:#5BBB98;--on-jade:#0E1513;--jade-soft:#22382F;--tag:#CDB57E;--tag-ink:#2A200C;--rust:#E58268;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--milk:#121A18;--card:#1A2522;--ink:#E7EEE8;--muted:#9FB2AA;--line:#2C3A35;--jade:#5BBB98;--on-jade:#0E1513;--jade-soft:#22382F;--tag:#CDB57E;--tag-ink:#2A200C;--rust:#E58268;--on-rust:#1F0F0A;color-scheme:dark}}
+:root[data-theme="dark"]{--milk:#121A18;--card:#1A2522;--ink:#E7EEE8;--muted:#9FB2AA;--line:#2C3A35;--jade:#5BBB98;--on-jade:#0E1513;--jade-soft:#22382F;--tag:#CDB57E;--tag-ink:#2A200C;--rust:#E58268;--on-rust:#1F0F0A;color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html{height:100%;-webkit-text-size-adjust:100%}
@@ -57,15 +57,18 @@ main{max-width:640px;margin:0 auto;padding:0 max(18px,env(safe-area-inset-right)
 .notice{margin:0;padding:12px 14px;border-radius:10px;border:2px solid var(--rust);color:var(--rust);font-size:15px;background:var(--card)}
 .search{width:100%;min-height:50px;padding:0 14px;border-radius:12px;border:2px solid var(--line);background:var(--card)}
 .list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
-.row{display:flex;align-items:stretch;gap:10px;padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);cursor:pointer}
-.row.ex{cursor:default;opacity:.8}
-.open{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:0;border:0;background:none;color:inherit;text-align:left}
-.side{flex:none;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:8px}
-.share{display:inline-grid;place-items:center;width:50px;height:44px;padding:0;border-radius:10px;border:2px solid var(--jade);background:transparent;color:var(--jade)}
-.share svg{width:24px;height:24px}
-.share[disabled]{cursor:default}
+.row{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink)}
+.row.ex{opacity:.8}
+.open{position:relative;width:100%;display:flex;align-items:center;gap:12px;padding:10px 12px 10px 10px;border:0;background:var(--card);color:inherit;text-align:left;touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.open[disabled]{cursor:default}
+.acts{position:absolute;top:0;right:0;bottom:0;display:flex}
+.act{width:64px;padding:0;border:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:13px;font-weight:700}
+.act svg{width:24px;height:24px}
+.act.share{background:var(--jade);color:var(--on-jade)}
+.act.edit{background:var(--jade-soft);color:var(--ink)}
+.act.del{background:var(--rust);color:var(--on-rust)}
 .thumb{flex:none;width:68px;height:68px;border-radius:9px;overflow:hidden;background:var(--jade-soft);display:grid;place-items:center;color:var(--jade)}
-.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;-webkit-user-drag:none}
 .thumb svg{width:30px;height:30px}
 .rtxt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .rname{font-weight:700;font-size:18px;overflow-wrap:anywhere}
@@ -256,6 +259,10 @@ var TAG_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 
 var SHARE_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><path d="M8 8l4-4 4 4"/><path d="M7.500 11H5.500v9h13v-9h-2"/></svg>';
 
+var ACTS='<div class="acts"><button class="act share" type="button" tabindex="-1" data-act="share">'+SHARE_SVG+'Share</button>'+
+  '<button class="act edit" type="button" tabindex="-1" data-act="edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16.500 4.500l3 3L8 19z"/><path d="M14 7l3 3"/></svg>Edit</button>'+
+  '<button class="act del" type="button" tabindex="-1" data-act="delete"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14"/><path d="M9 7V4.500h6V7"/><path d="M7 7l1 13h8l1-13"/></svg>Delete</button></div>';
+
 /* ---------- small helpers ---------- */
 function uid(){try{return crypto.randomUUID()}catch(e){return Date.now().toString(36)+Math.random().toString(36).slice(2,10)}}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -335,19 +342,39 @@ function renderList(){
   $('list').innerHTML=rows.map(function(i){
     var th=i.photos&&i.photos[0]?'<img src="'+esc(i.photos[0].thumb)+'" alt="">':TAG_SVG;
     var meta=[shortDate(i.date),i.place].filter(Boolean).join(' \u00b7 ');
-    return'<li class="row'+(real?'" data-id="'+esc(i.id)+'"':' ex"')+'><button class="open" type="button"'+(real?'':' disabled')+'>'+
-      '<span class="thumb">'+th+'</span><span class="rtxt">'+(real?'':'<span class="pill">Example</span>')+
-      '<span class="rname">'+esc(i.name)+'</span><span class="rmeta">'+esc(meta)+'</span></span></button>'+
-      '<span class="side"><span class="tag">'+esc(money(i.priceCents))+'</span>'+
-      '<button class="share" type="button" '+(real?'data-share="'+esc(i.id)+'"':'disabled')+' aria-label="Share '+esc(i.name)+'">'+SHARE_SVG+'</button></span></li>'}).join('');
+    return'<li class="row'+(real?'" data-id="'+esc(i.id)+'"':' ex"')+'>'+(real?ACTS:'')+
+      '<button class="open slide" type="button"'+(real?'':' disabled')+'><span class="thumb">'+th+'</span>'+
+      '<span class="rtxt">'+(real?'':'<span class="pill">Example</span>')+'<span class="rname">'+esc(i.name)+'</span><span class="rmeta">'+esc(meta)+'</span></span>'+
+      '<span class="tag">'+esc(money(i.priceCents))+'</span></button></li>'}).join('');
+  openRow=null;
   var hint=$('hint');
   if(!real){hint.hidden=false;hint.textContent='These three are examples. They go away when you save your first purchase.'}
   else if(q&&!rows.length){hint.hidden=false;hint.textContent='Nothing matches \u201c'+$('q').value.trim()+'\u201d.'}
-  else hint.hidden=true;
+  else{hint.hidden=false;hint.textContent='Swipe an entry to the left for Share, Edit and Delete.'}
 }
-$('list').addEventListener('click',function(e){
-  var s=e.target.closest('[data-share]');if(s){shareItem(byId(s.getAttribute('data-share')));return}
-  var r=e.target.closest('.row[data-id]');if(r)openDetail(r.getAttribute('data-id'))});
+/* tap a row to open it; swipe it left for Share, Edit, Delete */
+var ACT_W=192,sw=null,openRow=null,swallow=false,list=$('list');
+function setRow(row,open){var sl=row.querySelector('.slide');sl.style.transition='transform .18s ease-out';sl.style.transform=open?'translateX(-'+ACT_W+'px)':'';
+  row.classList.toggle('swiped',open);if(open)openRow=row;else if(openRow===row)openRow=null}
+function closeOpenRow(){if(openRow)setRow(openRow,false)}
+list.addEventListener('pointerdown',function(e){var sl=e.target.closest('.row[data-id] .slide');if(!sl||(e.pointerType==='mouse'&&e.button!==0))return;
+  var row=sl.parentNode;sw={row:row,sl:sl,x:e.clientX,y:e.clientY,base:row.classList.contains('swiped')?-ACT_W:0,drag:false,id:e.pointerId,off:0}});
+list.addEventListener('pointermove',function(e){if(!sw||e.pointerId!==sw.id)return;var dx=e.clientX-sw.x,dy=e.clientY-sw.y;
+  if(!sw.drag){if(Math.abs(dx)<10||Math.abs(dx)<Math.abs(dy))return;sw.drag=true;if(openRow&&openRow!==sw.row)closeOpenRow();try{sw.sl.setPointerCapture(sw.id)}catch(err){}}
+  sw.off=Math.max(-ACT_W-24,Math.min(0,sw.base+dx));sw.sl.style.transition='none';sw.sl.style.transform='translateX('+sw.off+'px)'});
+function endSwipe(e){if(!sw||e.pointerId!==sw.id)return;var w=sw;sw=null;if(!w.drag)return;
+  swallow=true;setTimeout(function(){swallow=false},350);
+  var open=e.type==='pointercancel'?w.base<0:(w.base===0?w.off<-56:w.off<-ACT_W+56);setRow(w.row,open)}
+list.addEventListener('pointerup',endSwipe);list.addEventListener('pointercancel',endSwipe);
+document.addEventListener('pointerdown',function(e){if(openRow&&!openRow.contains(e.target))closeOpenRow()});
+list.addEventListener('click',function(e){
+  if(swallow){swallow=false;return}
+  var a=e.target.closest('[data-act]');
+  if(a){var row=a.closest('.row'),it=byId(row.getAttribute('data-id')),k=a.getAttribute('data-act');setRow(row,false);if(!it)return;
+    if(k==='share')shareItem(it);else if(k==='edit')openForm(it);else removeItem(it);return}
+  var r=e.target.closest('.row[data-id]');if(!r)return;
+  if(openRow){closeOpenRow();return}
+  openDetail(r.getAttribute('data-id'))});
 $('q').addEventListener('input',renderList);
 
 /* ---------- confirm ---------- */
@@ -462,10 +489,11 @@ function closeDetail(){detailId=null;freeUrls();strip.innerHTML='';strip.removeA
 $('d-close').addEventListener('click',closeDetail);
 detailDlg.addEventListener('cancel',function(e){e.preventDefault();closeDetail()});
 $('d-edit').addEventListener('click',function(){var it=items.filter(function(i){return i.id===detailId})[0];if(it)openForm(it)});
-$('d-del').addEventListener('click',function(){var it=items.filter(function(i){return i.id===detailId})[0];if(!it)return;
+function removeItem(it){if(!it)return;
   ask('Delete this purchase?','\u201c'+it.name+'\u201d and its photos will be removed from this phone. This cannot be undone.','Delete','Keep').then(function(y){
-    if(!y)return;store.remove(it).then(function(){items=items.filter(function(i){return i.id!==it.id});closeDetail();renderList()},
-      function(){ask('Could not delete','Something went wrong. Close the app, open it again and try once more.','OK','Close')})})});
+    if(!y)return;store.remove(it).then(function(){items=items.filter(function(i){return i.id!==it.id});if(detailId===it.id)closeDetail();renderList()},
+      function(){ask('Could not delete','Something went wrong. Close the app, open it again and try once more.','OK','Close')})})}
+$('d-del').addEventListener('click',function(){removeItem(byId(detailId))});
 
 /* ---------- share: photos plus the details, through the phone's share menu ---------- */
 var shareDlg=$('shareDlg'),shareData=null;
