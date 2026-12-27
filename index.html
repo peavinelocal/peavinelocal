@@ -124,7 +124,7 @@ button.tag{border:0;font:inherit;font-weight:700}
 <main>
   <p class="notice" id="notice" hidden></p>
   <label class="sr" for="q">Search items</label>
-  <input class="search" id="q" type="search" placeholder="Search your items" autocomplete="off" hidden>
+  <input class="search" id="q" type="search" placeholder="Search by name or category" autocomplete="off" hidden>
   <div class="sortbar" id="sortbar" hidden>
     <label for="sort">Sort by</label>
     <div class="sel"><select id="sort">
@@ -529,7 +529,7 @@ function renderList(){
   var ex=!real&&tab==='junk',q=mine.length?$('q').value.trim().toLowerCase():'';
   var rows=ex?exampleRows():mine.slice();
   if(q)rows=rows.filter(function(i){return(i.name+' '+(i.category||'')+' '+(i.place||'')+' '+(i.notes||'')).toLowerCase().indexOf(q)>=0});
-  $('q').hidden=mine.length<6;$('sortbar').hidden=mine.length<2;$('sort').value=sortMode;$('dock').hidden=tab!=='junk';
+  $('q').hidden=!mine.length;$('sortbar').hidden=mine.length<2;$('sort').value=sortMode;$('dock').hidden=tab!=='junk';
   var so=$('sort').options;for(var k=0;k<so.length;k++){if(so[k].value==='askhigh')so[k].text=(sold?'Sold price':'For sale price')+', high to low';if(so[k].value==='asklow')so[k].text=(sold?'Sold price':'For sale price')+', low to high'}
   ['junk','booth','sold'].forEach(function(t){$('n-'+t).textContent=items.filter(function(i){return stage(i)===t}).length;$('tab-'+t).setAttribute('aria-selected',t===tab?'true':'false')});
   var n=mine.length,total=mine.reduce(function(s,i){return s+(i.priceCents||0)},0),html;
