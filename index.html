@@ -125,6 +125,8 @@ button.tag{border:0;font:inherit;font-weight:700}
       <option value="newest">Date, newest first</option>
       <option value="oldest">Date, oldest first</option>
       <option value="name">Name, A to Z</option>
+      <option value="askhigh">For sale price, high to low</option>
+      <option value="asklow">For sale price, low to high</option>
       <option value="high">Price paid, high to low</option>
       <option value="low">Price paid, low to high</option>
       <option value="place">Where you got it</option>
@@ -444,6 +446,7 @@ function exampleRows(){var d=new Date(),day=function(n){var x=new Date(d);x.setD
          {name:'Enamel bread box',priceCents:1200,date:day(20),place:'Yard Sale'}]}
 function byId(id){return items.filter(function(i){return i.id===id})[0]}
 var tab='junk';   /* which list is showing: 'junk' (unsold) or 'sold' */
+function tagPrice(i){return tab==='sold'?(hasSold(i)?i.soldCents:null):(hasAsk(i)?i.askCents:null)}
 function dkey(i){return tab==='sold'&&i.soldDate?i.soldDate:i.date}
 function byDate(a,b){var x=dkey(a),y=dkey(b);return x===y?(b.createdAt||0)-(a.createdAt||0):(x<y?1:-1)}
 var SORTS={
@@ -453,6 +456,9 @@ var SORTS={
   high:function(a,b){return(b.priceCents||0)-(a.priceCents||0)||byDate(a,b)},
   low:function(a,b){return(a.priceCents||0)-(b.priceCents||0)||byDate(a,b)},
   place:function(a,b){var pa=a.place||'',pb=b.place||'';if(!pa!==!pb)return pa?-1:1;return pa.localeCompare(pb,undefined,{sensitivity:'base'})||byDate(a,b)},
+  /* by the price on the tag: the for-sale price in the Junkyard, the sale price in Sold; items with no price go last */
+  askhigh:function(a,b){var x=tagPrice(a),y=tagPrice(b);if((x===null)!==(y===null))return x===null?1:-1;return x===null?byDate(a,b):(y-x||byDate(a,b))},
+  asklow:function(a,b){var x=tagPrice(a),y=tagPrice(b);if((x===null)!==(y===null))return x===null?1:-1;return x===null?byDate(a,b):(x-y||byDate(a,b))},
   /* the hand-arranged order; anything added since the last arranging goes on top */
   custom:function(a,b){var na=typeof a.order==='number',nb=typeof b.order==='number';if(na&&nb)return a.order-b.order;if(na!==nb)return na?1:-1;return byDate(a,b)}
 };
@@ -466,6 +472,7 @@ function renderList(){
   var rows=ex?exampleRows():mine.slice();
   if(q)rows=rows.filter(function(i){return(i.name+' '+(i.place||'')+' '+(i.notes||'')).toLowerCase().indexOf(q)>=0});
   $('q').hidden=mine.length<6;$('sortbar').hidden=mine.length<2;$('sort').value=sortMode;$('dock').hidden=sold;
+  var so=$('sort').options;for(var k=0;k<so.length;k++){if(so[k].value==='askhigh')so[k].text=(sold?'Sold price':'For sale price')+', high to low';if(so[k].value==='asklow')so[k].text=(sold?'Sold price':'For sale price')+', low to high'}
   var nSold=items.filter(hasSold).length;$('n-junk').textContent=items.length-nSold;$('n-sold').textContent=nSold;
   $('tab-junk').setAttribute('aria-selected',sold?'false':'true');$('tab-sold').setAttribute('aria-selected',sold?'true':'false');
   var n=mine.length,total=mine.reduce(function(s,i){return s+(i.priceCents||0)},0),html;
