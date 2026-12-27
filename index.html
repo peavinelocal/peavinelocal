@@ -97,6 +97,9 @@ button.tag{border:0;font:inherit;font-weight:700}
 .act.sold{background:var(--tag);color:var(--tag-ink)}
 .act.booth{background:var(--ink);color:var(--card)}
 .acts.five .act{width:52px;font-size:12px}
+.act.junk{background:var(--muted);color:var(--card)}
+.acts.back .act{width:49px}
+.acts.back .act.junk{width:64px}
 .thumb{flex:none;width:68px;height:68px;border-radius:9px;overflow:hidden;background:var(--jade-soft);display:grid;place-items:center;color:var(--jade)}
 .thumb img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;-webkit-user-drag:none}
 .thumb svg{width:30px;height:30px}
@@ -286,6 +289,7 @@ dialog.full[open]{display:flex;flex-direction:column}
     <div class="dacts">
       <button class="btn wide" id="d-main" type="button">Move to Booth</button>
       <button class="btn quiet wide" id="d-alt" type="button">Mark as sold</button>
+      <button class="btn quiet wide" id="d-alt2" type="button">Move back to Junkyard</button>
       <button class="btn quiet wide" id="d-share" type="button">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><path d="M8 8l4-4 4 4"/><path d="M7.500 11H5.500v9h13v-9h-2"/></svg>
         Share
@@ -385,7 +389,8 @@ dialog.full[open]{display:flex;flex-direction:column}
   <p class="err" id="so-err" hidden></p>
   <div class="acts">
     <button class="btn" id="so-save" type="button">Mark as sold</button>
-    <button class="btn quiet" id="so-undo" type="button">Move back to Junkyard</button>
+    <button class="btn quiet" id="so-back-booth" type="button">Move back to Booth</button>
+    <button class="btn quiet" id="so-back-junk" type="button">Move back to Junkyard</button>
     <button class="btn quiet" id="so-cancel" type="button">Cancel</button>
   </div>
 </dialog>
@@ -415,6 +420,8 @@ var ACTS='<div class="acts"><button class="act share" type="button" tabindex="-1
   '<button class="act del" type="button" tabindex="-1" data-act="delete"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14"/><path d="M9 7V4.500h6V7"/><path d="M7 7l1 13h8l1-13"/></svg>Delete</button></div>';
 var ACTS_BOOTH=ACTS.replace('<div class="acts">','<div class="acts"><button class="act sold" type="button" tabindex="-1" data-act="sold"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="M8.300 12.300l2.500 2.500 4.900-5.300"/></svg>Sold</button>');
 var ACTS_JUNK=ACTS_BOOTH.replace('<div class="acts">','<div class="acts five"><button class="act booth" type="button" tabindex="-1" data-act="booth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10l1.500-5h13L20 10z"/><path d="M5.500 10v9h13v-9"/><path d="M10 19v-5h4v5"/></svg>Booth</button>');
+var ACTS_SOLD=ACTS.replace('<div class="acts">','<div class="acts five back"><button class="act junk" type="button" tabindex="-1" data-act="unsell-junk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8l8-4 8 4-8 4z"/><path d="M4 8v8l8 4 8-4V8"/><path d="M12 12v8"/></svg>Junkyard</button>'+
+  '<button class="act booth" type="button" tabindex="-1" data-act="unsell-booth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10l1.500-5h13L20 10z"/><path d="M5.500 10v9h13v-9"/><path d="M10 19v-5h4v5"/></svg>Booth</button>');
 
 /* ---------- small helpers ---------- */
 function uid(){try{return crypto.randomUUID()}catch(e){return Date.now().toString(36)+Math.random().toString(36).slice(2,10)}}
@@ -546,7 +553,7 @@ function renderList(){
     if(sold)side='<'+el+' class="tag" aria-label="Sold for '+esc(money(i.soldCents))+'. Tap to change.">'+esc(money(i.soldCents))+'</'+end+'><span class="paid">'+esc(gainText(i.soldCents-(i.priceCents||0)))+'</span>';
     else side=(hasAsk(i)?'<'+el+' class="tag"'+(live?' aria-label="For sale price '+esc(money(i.askCents))+'. Tap to change."':'')+'>'+esc(money(i.askCents))+'</'+end+'>'
                         :'<'+el+' class="setprice">Set price</'+end+'>')+'<span class="paid">'+esc(paidText(i))+'</span>';
-    return'<li class="row'+(live?'" data-id="'+esc(i.id)+'"':' ex"')+'>'+(live?(sold?ACTS:(booth?ACTS_BOOTH:ACTS_JUNK)):'')+
+    return'<li class="row'+(live?'" data-id="'+esc(i.id)+'"':' ex"')+'>'+(live?(sold?ACTS_SOLD:(booth?ACTS_BOOTH:ACTS_JUNK)):'')+
       '<div class="slide"><button class="open" type="button"'+(live?'':' disabled')+'><span class="thumb">'+th+'</span>'+
       '<span class="rtxt">'+(live?'':'<span class="pill">Example</span>')+'<span class="rname">'+esc(i.name)+'</span><span class="rmeta">'+esc(meta)+'</span></span></button>'+
       '<span class="side">'+side+'</span></div></li>'}).join('');
@@ -557,7 +564,7 @@ function renderList(){
   else if(q&&!rows.length)hint.textContent='Nothing matches \u201c'+$('q').value.trim()+'\u201d.';
   else if(!n){if(sold)hint.textContent='When something sells, swipe it to the left in the Booth and tap Sold, or open it and tap Mark as sold.';
     else if(booth)hint.textContent='When an item goes out for sale, swipe it to the left in the Junkyard and tap Booth, or open it and tap Move to Booth.';else hint.hidden=true}
-  else hint.textContent='Swipe an entry to the left for '+(sold?'Share, Edit and Delete.':(booth?'Sold, Share, Edit and Delete.':'Booth, Sold, Share, Edit and Delete.'))+drag;
+  else hint.textContent='Swipe an entry to the left for '+(sold?'Junkyard, Booth, Share, Edit and Delete.':(booth?'Sold, Share, Edit and Delete.':'Booth, Sold, Share, Edit and Delete.'))+drag;
 }
 function setTab(t){tab=t==='sold'||t==='booth'?t:'junk';$('q').value='';sortItems();renderList();try{window.scrollTo(0,0)}catch(e){}}
 $('tab-junk').addEventListener('click',function(){setTab('junk')});
@@ -590,7 +597,7 @@ list.addEventListener('click',function(e){
   var a=e.target.closest('[data-act]');
   if(a){var row=a.closest('.row'),it=byId(row.getAttribute('data-id')),k=a.getAttribute('data-act');setRow(row,false);if(!it)return;
     try{a.blur()}catch(err){}
-    if(k==='booth')moveStage(it,true);else if(k==='sold')openSold(it);else if(k==='share')shareItem(it);else if(k==='edit')openForm(it);else removeItem(it);return}
+    if(k==='unsell-junk')unsell(it,false,true);else if(k==='unsell-booth')unsell(it,true,true);else if(k==='booth')moveStage(it,true);else if(k==='sold')openSold(it);else if(k==='share')shareItem(it);else if(k==='edit')openForm(it);else removeItem(it);return}
   var r=e.target.closest('.row[data-id]');if(!r)return;
   if(openRow){closeOpenRow();return}
   openDetail(r.getAttribute('data-id'))});
@@ -763,7 +770,7 @@ function fillDetail(it){
   $('d-ask').hidden=!(has||sold);$('d-ask').textContent=sold?money(it.soldCents):(has?money(it.askCents):'');$('d-setask').hidden=has||sold;
   $('d-paid').textContent=(sold?'Sold for \u00b7 ':(has?'For sale price \u00b7 ':''))+paidText(it);
   var st=stage(it);$('d-main').textContent=st==='sold'?'Sale details':(st==='booth'?'Mark as sold':'Move to Booth');
-  $('d-alt').hidden=st==='sold';$('d-alt').textContent=st==='booth'?'Move back to Junkyard':'Mark as sold';
+  $('d-alt').textContent=st==='sold'?'Move back to Booth':(st==='booth'?'Move back to Junkyard':'Mark as sold');$('d-alt2').hidden=st!=='sold';
   var f='<div><dt>Now in</dt><dd>'+(st==='sold'?'Sold':(st==='booth'?'Booth':'Junkyard'))+'</dd></div>';
   if(sold){var g=it.soldCents-(it.priceCents||0);
     f+='<div><dt>'+(g<0?'Loss':'Profit')+'</dt><dd>'+esc(money(Math.abs(g)))+'</dd></div><div><dt>Sold on</dt><dd>'+esc(longDate(it.soldDate))+'</dd></div>';
@@ -859,7 +866,7 @@ $('d-setask').addEventListener('click',function(){openAsk(byId(detailId))});
 /* ---------- sold: what it actually sold for, and when. Sold items move from the Junkyard to the Sold list. ---------- */
 var soldDlg=$('soldDlg'),soldId=null;
 function openSold(it){if(!it)return;soldId=it.id;var was=hasSold(it),inp=$('so-price');
-  $('so-title').textContent=was?'Sale details':'Mark as sold';$('so-save').textContent=was?'Save':'Mark as sold';$('so-undo').hidden=!was;$('so-undo').textContent=it.inBooth?'Move back to Booth':'Move back to Junkyard';
+  $('so-title').textContent=was?'Sale details':'Mark as sold';$('so-save').textContent=was?'Save':'Mark as sold';$('so-back-booth').hidden=!was;$('so-back-junk').hidden=!was;
   $('so-name').textContent=it.name+' \u00b7 '+paidText(it).toLowerCase()+(hasAsk(it)?' \u00b7 for sale at '+money(it.askCents):'');
   inp.value=was?(it.soldCents/100).toFixed(2):(hasAsk(it)?(it.askCents/100).toFixed(2):'');
   $('so-date').value=was&&it.soldDate?it.soldDate:todayStr();showErr('so-err','');
@@ -876,10 +883,19 @@ $('so-save').addEventListener('click',function(){var c=parseMoney($('so-price').
   saveSold(c,parseDay(d)?d:todayStr())});
 $('so-price').addEventListener('input',function(){showErr('so-err','')});
 $('so-price').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();$('so-save').click()}});
-$('so-undo').addEventListener('click',function(){saveSold(null)});
+/* a sold item can go back to the Junkyard or the Booth; its sale price and date are cleared */
+function unsell(it,toBooth,confirmFirst){if(!it||!hasSold(it))return;
+  function go(){var c0=it.soldCents,d0=it.soldDate,b0=!!it.inBooth;delete it.soldCents;delete it.soldDate;if(toBooth)it.inBooth=true;else delete it.inBooth;it.updatedAt=Date.now();
+    store.save(it,[],[]).then(function(){if(soldDlg.open)soldDlg.close();sortItems();renderList();if(detailId===it.id)fillDetail(it)},
+      function(){it.soldCents=c0;it.soldDate=d0;if(b0)it.inBooth=true;else delete it.inBooth;ask('Could not move it','Something went wrong saving the change. The phone may be low on storage.','OK','Close')})}
+  if(!confirmFirst)return go();
+  ask('Move back to the '+(toBooth?'Booth':'Junkyard')+'?','\u201c'+it.name+'\u201d will no longer be marked sold. Its sale price and date will be cleared.','Move back','Keep as sold').then(function(y){if(y)go()})}
+$('so-back-booth').addEventListener('click',function(){unsell(byId(soldId),true,false)});
+$('so-back-junk').addEventListener('click',function(){unsell(byId(soldId),false,false)});
 $('so-cancel').addEventListener('click',function(){soldDlg.close()});
 $('d-main').addEventListener('click',function(){var it=byId(detailId);if(!it)return;if(stage(it)==='junk')moveStage(it,true);else openSold(it)});
-$('d-alt').addEventListener('click',function(){var it=byId(detailId);if(!it)return;if(stage(it)==='booth')moveStage(it,false);else if(stage(it)==='junk')openSold(it)});
+$('d-alt').addEventListener('click',function(){var it=byId(detailId);if(!it)return;var st=stage(it);if(st==='sold')unsell(it,true,true);else if(st==='booth')moveStage(it,false);else openSold(it)});
+$('d-alt2').addEventListener('click',function(){var it=byId(detailId);if(it&&hasSold(it))unsell(it,false,true)});
 
 $('addBtn').addEventListener('click',function(){openForm(null)});
 
