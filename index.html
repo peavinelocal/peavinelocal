@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Peavine Local JNKN</title>
-<meta name="claude:search" content="A phone-sized log for a vintage and antique reselling booth. Add each item with photos, what it cost or that it was free, the date, where it came from and notes, then set a for-sale price on each one and see the potential profit, and browse, search, sort, reorder, share, edit or delete entries. Items stay in the Junkyard list until they are marked sold, then move to the Sold list with the sale price and profit. Items are listed with thumbnail photos and manila price tags on a pale green background. Also called an inventory tracker or buy log for antiques, flea market finds and junkin'.">
+<meta name="claude:search" content="A phone-sized log for a vintage and antique reselling booth. Add each item with photos, what it cost or that it was free, a category from a list the person can edit, the date, where it came from and notes, then set a for-sale price on each one and see the potential profit, and browse, search, sort, reorder, share, edit or delete entries. Items stay in the Junkyard list until they are marked sold, then move to the Sold list with the sale price and profit. Items are listed with thumbnail photos and manila price tags on a pale green background. Also called an inventory tracker or buy log for antiques, flea market finds and junkin'.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Peavine Local">
@@ -129,6 +129,7 @@ button.tag{border:0;font:inherit;font-weight:700}
       <option value="asklow">For sale price, low to high</option>
       <option value="high">Price paid, high to low</option>
       <option value="low">Price paid, low to high</option>
+      <option value="cat">Category, A to Z</option>
       <option value="place">Where you got it</option>
       <option value="custom">My order</option>
     </select></div>
@@ -163,6 +164,7 @@ dialog.full[open]{display:flex;flex-direction:column}
 .sel::after{content:"";position:absolute;right:18px;top:50%;width:10px;height:10px;border-right:2.5px solid var(--muted);border-bottom:2.5px solid var(--muted);transform:translateY(-70%) rotate(45deg);pointer-events:none}
 .field input[type=date]{display:block;min-width:0;max-width:100%;-webkit-appearance:none;appearance:none;padding-left:10px;padding-right:10px;font-size:16px;white-space:nowrap}
 .field input::-webkit-date-and-time-value{text-align:left;white-space:nowrap}
+.catedit{align-self:flex-start;min-height:40px;padding:0;font-size:16px}
 .field textarea{min-height:110px;resize:vertical;line-height:1.4}
 .field input:focus,.field textarea:focus,.field select:focus{border-color:var(--jade);outline:none}
 .pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
@@ -198,6 +200,13 @@ dialog.full[open]{display:flex;flex-direction:column}
     <div class="field">
       <label for="f-name">What is it?</label>
       <input id="f-name" type="text" autocomplete="off" autocapitalize="sentences" placeholder="Oak washstand" maxlength="120">
+    </div>
+    <div class="field">
+      <label for="f-cat">Category</label>
+      <div class="sel"><select id="f-cat"></select></div>
+      <label class="sr" for="f-cat-new">New category name</label>
+      <input id="f-cat-new" type="text" autocomplete="off" autocapitalize="words" placeholder="New category name" maxlength="40" hidden>
+      <button class="link catedit" id="f-cat-edit" type="button">Edit category list</button>
     </div>
     <div class="pair">
       <div class="field">
@@ -305,6 +314,21 @@ dialog.full[open]{display:flex;flex-direction:column}
 #askDlg>p,#soldDlg>p{margin:0 0 14px;color:var(--muted);overflow-wrap:anywhere}
 #askDlg div.acts,#soldDlg div.acts{position:static;display:flex;flex-direction:column;gap:10px;margin-top:16px}
 #soldDlg .field+.field{margin-top:12px}
+#catDlg{width:min(92vw,420px);border-radius:16px;padding:22px;background:var(--card)}
+#catDlg h2{margin:0 0 4px;font-size:21px}
+#catDlg>p{margin:0 0 12px;color:var(--muted)}
+#catDlg>p.err{margin:10px 0 0;color:var(--rust)}
+#ct-list{list-style:none;margin:0 0 14px;padding:0;max-height:38vh;overflow-y:auto;border:1px solid var(--line);border-radius:12px;background:var(--milk)}
+#ct-list li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 6px 4px 14px;border-bottom:1px solid var(--line)}
+#ct-list li:last-child{border-bottom:0}
+#ct-list li span{min-width:0;overflow-wrap:anywhere}
+#ct-list .link{color:var(--rust);font-size:15px}
+#ct-list li.none{padding:14px;color:var(--muted)}
+.ctadd{display:flex;gap:8px}
+.ctadd input{flex:1;min-width:0;min-height:54px;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--card);font-size:18px}
+.ctadd input:focus{border-color:var(--jade);outline:none}
+.ctadd .btn{flex:none;padding:0 16px}
+#ct-done{width:100%;margin-top:16px}
 #soldDlg>p.err{margin:10px 0 0;color:var(--rust)}
 #shareDlg h2{margin:0 0 6px;font-size:21px}
 #shareDlg p{margin:0 0 12px;color:var(--muted)}
@@ -324,6 +348,18 @@ dialog.full[open]{display:flex;flex-direction:column}
     <button class="btn danger" id="a-clear" type="button">Remove price</button>
     <button class="btn quiet" id="a-cancel" type="button">Cancel</button>
   </div>
+</dialog>
+<dialog id="catDlg" aria-labelledby="ct-title">
+  <h2 id="ct-title">Categories</h2>
+  <p>This is your own list. Add the kinds of things you buy, and remove the ones you don't use.</p>
+  <ul id="ct-list"></ul>
+  <div class="ctadd">
+    <label class="sr" for="ct-new">New category name</label>
+    <input id="ct-new" type="text" autocomplete="off" autocapitalize="words" placeholder="New category" maxlength="40" enterkeyhint="done">
+    <button class="btn" id="ct-add" type="button">Add</button>
+  </div>
+  <p class="err" id="ct-err" hidden></p>
+  <button class="btn quiet" id="ct-done" type="button">Done</button>
 </dialog>
 <dialog id="soldDlg" aria-labelledby="so-title">
   <h2 id="so-title">Mark as sold</h2>
@@ -458,6 +494,7 @@ var SORTS={
   high:function(a,b){return(b.priceCents||0)-(a.priceCents||0)||byDate(a,b)},
   low:function(a,b){return(a.priceCents||0)-(b.priceCents||0)||byDate(a,b)},
   place:function(a,b){var pa=a.place||'',pb=b.place||'';if(!pa!==!pb)return pa?-1:1;return pa.localeCompare(pb,undefined,{sensitivity:'base'})||byDate(a,b)},
+  cat:function(a,b){var pa=a.category||'',pb=b.category||'';if(!pa!==!pb)return pa?-1:1;return pa.localeCompare(pb,undefined,{sensitivity:'base'})||byDate(a,b)},
   /* by the price on the tag: the for-sale price in the Junkyard, the sale price in Sold; items with no price go last */
   askhigh:function(a,b){var x=tagPrice(a),y=tagPrice(b);if((x===null)!==(y===null))return x===null?1:-1;return x===null?byDate(a,b):(y-x||byDate(a,b))},
   asklow:function(a,b){var x=tagPrice(a),y=tagPrice(b);if((x===null)!==(y===null))return x===null?1:-1;return x===null?byDate(a,b):(x-y||byDate(a,b))},
@@ -472,7 +509,7 @@ function renderList(){
   var real=items.length>0,sold=tab==='sold',mine=items.filter(function(i){return hasSold(i)===sold});
   var ex=!real&&!sold,q=mine.length?$('q').value.trim().toLowerCase():'';
   var rows=ex?exampleRows():mine.slice();
-  if(q)rows=rows.filter(function(i){return(i.name+' '+(i.place||'')+' '+(i.notes||'')).toLowerCase().indexOf(q)>=0});
+  if(q)rows=rows.filter(function(i){return(i.name+' '+(i.category||'')+' '+(i.place||'')+' '+(i.notes||'')).toLowerCase().indexOf(q)>=0});
   $('q').hidden=mine.length<6;$('sortbar').hidden=mine.length<2;$('sort').value=sortMode;$('dock').hidden=sold;
   var so=$('sort').options;for(var k=0;k<so.length;k++){if(so[k].value==='askhigh')so[k].text=(sold?'Sold price':'For sale price')+', high to low';if(so[k].value==='asklow')so[k].text=(sold?'Sold price':'For sale price')+', low to high'}
   var nSold=items.filter(hasSold).length;$('n-junk').textContent=items.length-nSold;$('n-sold').textContent=nSold;
@@ -573,16 +610,56 @@ function openForm(item,restore){
   $('f-name').value=item?item.name:'';
   $('f-price').value=item&&item.priceCents?(item.priceCents/100).toFixed(2):'';
   $('f-date').value=item?item.date:todayStr();
-  setPlace(item?item.place:'');
+  setPlace(item?item.place:'');setCat(item?item.category:'');
   $('f-notes').value=item?(item.notes||''):'';
   if(restore){['name','price','date','place','notes'].forEach(function(k){if(typeof restore[k]==='string')$('f-'+k).value=restore[k]});
     if(typeof restore.placeOther==='string')$('f-place-other').value=restore.placeOther;$('f-place-other').hidden=$('f-place').value!=='Other';
+    if(typeof restore.cat==='string'){fillCats(restore.cat);if(typeof restore.catNew==='string')$('f-cat-new').value=restore.catNew}
     draft.dateEdited=!!restore.dateEdited||!!item;draft.dirty=true}
   showErr('f-err','');showErr('f-photo-err','');$('f-save').disabled=false;
   renderDraftPhotos();
   if(!formDlg.open)formDlg.showModal();
   formDlg.querySelector('.dbody').scrollTop=0;
 }
+/* categories: a list the person builds. Kept on the phone; any category found on an item is put back if the list is ever lost. */
+var CAT_KEY='peavine.jnkn.categories',NEW_CAT='__new';
+var cats=['Art & Decor','Books & Paper','Furniture','Glassware','Jewelry','Kitchenware','Lighting','Linens & Textiles','Pottery & China','Signs & Advertising','Tools','Toys & Games'];
+try{var cj=JSON.parse(localStorage.getItem(CAT_KEY)||'null');if(Array.isArray(cj))cats=cj.filter(function(c){return typeof c==='string'&&c.trim()})}catch(e){}
+function sameCat(a,b){return a.trim().toLowerCase()===b.trim().toLowerCase()}
+function findCat(name){for(var k=0;k<cats.length;k++)if(sameCat(cats[k],name))return cats[k];return null}
+function saveCats(){cats.sort(function(a,b){return a.localeCompare(b,undefined,{sensitivity:'base'})});try{localStorage.setItem(CAT_KEY,JSON.stringify(cats))}catch(e){}}
+function healCats(){var added=false;items.forEach(function(i){if(i.category&&!findCat(i.category)){cats.push(i.category);added=true}});if(added)saveCats()}
+function fillCats(sel){var el=$('f-cat');
+  el.innerHTML='<option value="">Choose one</option>'+cats.map(function(c){return'<option value="'+esc(c)+'">'+esc(c)+'</option>'}).join('')+'<option value="'+NEW_CAT+'">Add a new category\u2026</option>';
+  el.value=sel&&(sel===NEW_CAT||findCat(sel))?sel:'';$('f-cat-new').hidden=el.value!==NEW_CAT}
+function setCat(c){if(c&&!findCat(c)){cats.push(c);saveCats()}$('f-cat-new').value='';fillCats(c?findCat(c):'')}
+function getCat(){var v=$('f-cat').value;if(v!==NEW_CAT)return v;var t=$('f-cat-new').value.trim().replace(/\s+/g,' ');if(!t)return'';
+  var had=findCat(t);if(had)return had;cats.push(t);saveCats();return t}
+$('f-cat').addEventListener('change',function(){var o=$('f-cat-new');o.hidden=this.value!==NEW_CAT;if(!o.hidden)o.focus()});
+
+var catDlg=$('catDlg');
+function renderCatList(){$('ct-list').innerHTML=cats.length?cats.map(function(c){
+    return'<li><span>'+esc(c)+'</span><button class="link" type="button" data-rm-cat="'+esc(c)+'" aria-label="Remove '+esc(c)+'">Remove</button></li>'}).join('')
+  :'<li class="none">No categories yet. Add your first one below.</li>'}
+function openCats(){renderCatList();$('ct-new').value='';showErr('ct-err','');if(!catDlg.open)catDlg.showModal()}
+function addCat(){var inp=$('ct-new'),t=inp.value.trim().replace(/\s+/g,' ');
+  if(!t){showErr('ct-err','Type a name for the new category.');inp.focus();return}
+  if(findCat(t)){showErr('ct-err','\u201c'+findCat(t)+'\u201d is already on the list.');inp.focus();return}
+  cats.push(t);saveCats();inp.value='';showErr('ct-err','');renderCatList();inp.focus()}
+$('ct-add').addEventListener('click',addCat);
+$('ct-new').addEventListener('input',function(){showErr('ct-err','')});
+$('ct-new').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();addCat()}});
+$('ct-list').addEventListener('click',function(e){var b=e.target.closest('[data-rm-cat]');if(!b)return;
+  var c=b.getAttribute('data-rm-cat'),used=items.filter(function(i){return i.category&&sameCat(i.category,c)});
+  function drop(){cats=cats.filter(function(x){return!sameCat(x,c)});saveCats();renderCatList();
+    if(used.length){used.forEach(function(i){i.category=''});store.saveAll(used).then(function(){renderList();var it=byId(detailId);if(it)fillDetail(it)},function(){})}}
+  if(!used.length)return drop();
+  ask('Remove \u201c'+c+'\u201d?',used.length+(used.length===1?' item uses':' items use')+' this category. '+(used.length===1?'It':'They')+' will be left with no category.','Remove','Keep').then(function(y){if(y)drop()})});
+function closeCats(){catDlg.close();if(formDlg.open){var v=$('f-cat').value;fillCats(v)}}
+$('ct-done').addEventListener('click',closeCats);
+catDlg.addEventListener('cancel',function(e){e.preventDefault();closeCats()});
+$('f-cat-edit').addEventListener('click',openCats);
+
 var PLACES=['Estate Sale','Online Sale','Yard Sale','Thrift Store','Resale Store','Found'];
 function setPlace(p){var sel=$('f-place'),o=$('f-place-other');p=p||'';
   if(!p){sel.value='';o.value='';o.hidden=true}
@@ -608,7 +685,7 @@ function addFiles(input){
     if(d===draft)showErr('f-photo-err','That photo could not be read. Try adding it again.')})})},Promise.resolve());
 }
 $('f-lib').addEventListener('change',function(){addFiles(this)});
-['f-name','f-price','f-place','f-place-other','f-notes'].forEach(function(id){$(id).addEventListener('input',function(){if(draft)draft.dirty=true;showErr('f-err','')})});
+['f-name','f-price','f-cat','f-cat-new','f-place','f-place-other','f-notes'].forEach(function(id){$(id).addEventListener('input',function(){if(draft)draft.dirty=true;showErr('f-err','')})});
 $('f-date').addEventListener('input',function(){if(draft){draft.dirty=true;draft.dateEdited=true}});
 
 function closeForm(){draft=null;if(formDlg.open)formDlg.close()}
@@ -627,7 +704,7 @@ $('f-save').addEventListener('click',function(){
   showErr('f-err','');
   var now=Date.now(),isNew=!d.id,id=d.id||uid(),prev=items.filter(function(i){return i.id===id})[0];
   var date=$('f-date').value;if(!parseDay(date)||(isNew&&!d.dateEdited))date=todayStr();
-  var item={id:id,name:name||'Untitled find',priceCents:cents,date:date,place:getPlace(),notes:$('f-notes').value.trim(),geo:prev&&prev.geo||null,
+  var item={id:id,name:name||'Untitled find',priceCents:cents,date:date,place:getPlace(),category:getCat(),notes:$('f-notes').value.trim(),geo:prev&&prev.geo||null,
     photos:d.photos.map(function(p){return{id:p.id,thumb:p.thumb}}),createdAt:prev?prev.createdAt:now,updatedAt:now};
   if(prev&&typeof prev.order==='number')item.order=prev.order;
   if(prev&&hasAsk(prev))item.askCents=prev.askCents;
@@ -657,6 +734,7 @@ function fillDetail(it){
     if(has&&it.askCents>0){var x=(it.askCents-it.soldCents)/it.askCents,asked=' (asked '+money(it.askCents)+')';
       f+=x>0?'<div><dt>Discount</dt><dd>'+esc(cap(pct(x))+asked)+'</dd></div>':x<0?'<div><dt>Over asking</dt><dd>'+esc(cap(pct(x))+asked)+'</dd></div>':'<div><dt>Discount</dt><dd>None, sold at full price</dd></div>'}}
   else if(has)f+='<div><dt>Potential profit</dt><dd>'+esc(money(it.askCents-(it.priceCents||0)))+'</dd></div>';
+  if(it.category)f+='<div><dt>Category</dt><dd>'+esc(it.category)+'</dd></div>';
   if(it.place)f+='<div><dt>From</dt><dd>'+esc(it.place)+'</dd></div>';
   if(it.notes)f+='<div><dt>Notes</dt><dd>'+esc(it.notes)+'</dd></div>';
   $('d-facts').innerHTML=f;$('d-facts').hidden=!f;
@@ -694,7 +772,7 @@ $('d-del').addEventListener('click',function(){removeItem(byId(detailId))});
 
 /* ---------- share: photos plus the details, through the phone's share menu ---------- */
 var shareDlg=$('shareDlg'),shareData=null;
-function shareText(it){var l=[it.name,'Cost: '+cost(it.priceCents),'Date: '+longDate(it.date)];
+function shareText(it){var l=[it.name];if(it.category)l.push('Category: '+it.category);l.push('Cost: '+cost(it.priceCents),'Date: '+longDate(it.date));
   if(it.place)l.push('From: '+it.place);if(it.notes)l.push('Notes: '+it.notes);return l.join('\n')}
 function photoName(it,i){var b=(it.name||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40)||'item';return b+'-'+(i+1)+'.jpg'}
 function prepareShare(it){
@@ -771,12 +849,12 @@ $('addBtn').addEventListener('click',function(){openForm(null)});
 /* ---------- start ---------- */
 function snapshot(){return{
   q:$('q').value,detail:detailId,tab:tab,
-  form:draft?{id:draft.id,name:$('f-name').value,price:$('f-price').value,date:$('f-date').value,dateEdited:draft.dateEdited,place:$('f-place').value,placeOther:$('f-place-other').value,notes:$('f-notes').value}:null}}
+  form:draft?{id:draft.id,name:$('f-name').value,price:$('f-price').value,date:$('f-date').value,dateEdited:draft.dateEdited,place:$('f-place').value,placeOther:$('f-place-other').value,cat:$('f-cat').value,catNew:$('f-cat-new').value,notes:$('f-notes').value}:null}}
 function start(saved){
   saved=saved||{};
   openDB().then(function(d){db=d},function(){db=null;
     var n=$('notice');n.hidden=false;n.textContent='This browser view cannot save to the phone, so items added here will be gone when you close it.'})
-  .then(function(){return store.all()}).then(function(all){items=all||[];if(saved.tab==='sold')tab='sold';sortItems();
+  .then(function(){return store.all()}).then(function(all){items=all||[];healCats();if(saved.tab==='sold')tab='sold';sortItems();
     if(typeof saved.q==='string')$('q').value=saved.q;
     renderList();
     if(saved.detail)openDetail(saved.detail);
