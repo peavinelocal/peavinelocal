@@ -65,7 +65,14 @@ img{max-width:100%}
 <style>
 main{max-width:640px;margin:0 auto;padding:0 max(18px,env(safe-area-inset-right)) calc(120px + env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:14px}
 .notice{margin:0;padding:12px 14px;border-radius:10px;border:2px solid var(--rust);color:var(--rust);font-size:15px;background:var(--card)}
-.search{width:100%;min-height:50px;padding:0 14px;border-radius:12px;border:2px solid var(--line);background:var(--card)}
+.findbar{display:flex;gap:8px}
+.search{flex:1;min-width:0;width:100%;min-height:50px;padding:0 14px;border-radius:12px;border:2px solid var(--line);background:var(--card)}
+.catpick{position:relative;flex:none;width:118px;min-height:50px;padding:0 30px 0 12px;border-radius:12px;border:2px solid var(--line);background:var(--card);display:flex;align-items:center;font-size:16px}
+.catpick span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.catpick::after{content:"";position:absolute;right:13px;top:50%;width:8px;height:8px;border-right:2.500px solid currentColor;border-bottom:2.500px solid currentColor;transform:translateY(-70%) rotate(45deg);pointer-events:none}
+.catpick select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px}
+.catpick.on{background:var(--jade);border-color:var(--jade);color:var(--on-jade);font-weight:700}
+.catpick:focus-within{outline:3px solid var(--jade);outline-offset:2px}
 .sortbar{display:flex;align-items:center;gap:10px}
 .sortbar label{flex:none;font-size:15px;color:var(--muted)}
 .sortbar .sel{flex:1;min-width:0}
@@ -123,8 +130,11 @@ button.tag{border:0;font:inherit;font-weight:700}
 </style>
 <main>
   <p class="notice" id="notice" hidden></p>
-  <label class="sr" for="q">Search items</label>
-  <input class="search" id="q" type="search" placeholder="Search by name or category" autocomplete="off" hidden>
+  <div class="findbar" id="findbar" hidden>
+    <label class="sr" for="q">Search items</label>
+    <input class="search" id="q" type="search" placeholder="Search" autocomplete="off">
+    <div class="catpick" id="catpick"><span id="catf-text">Category</span><select id="catf" aria-label="Show one category"></select></div>
+  </div>
   <div class="sortbar" id="sortbar" hidden>
     <label for="sort">Sort by</label>
     <div class="sel"><select id="sort">
@@ -528,8 +538,16 @@ function renderList(){
   var real=items.length>0,sold=tab==='sold',booth=tab==='booth',mine=items.filter(function(i){return stage(i)===tab});
   var ex=!real&&tab==='junk',q=mine.length?$('q').value.trim().toLowerCase():'';
   var rows=ex?exampleRows():mine.slice();
+  /* category picker: only the categories this list actually has, with how many items each */
+  var counts={},none=0;mine.forEach(function(i){if(i.category)counts[i.category]=(counts[i.category]||0)+1;else none++});
+  var present=Object.keys(counts).sort(function(a,b){return a.localeCompare(b,undefined,{sensitivity:'base'})});
+  if(catFilter&&!(catFilter===NO_CAT?none:counts[catFilter]))catFilter='';
+  $('catf').innerHTML='<option value="">All categories</option>'+present.map(function(c){return'<option value="'+esc(c)+'">'+esc(c)+' ('+counts[c]+')</option>'}).join('')+(none&&present.length?'<option value="'+NO_CAT+'">No category ('+none+')</option>':'');
+  $('catf').value=catFilter;$('catf-text').textContent=catFilter?(catFilter===NO_CAT?'No category':catFilter):'Category';
+  $('catpick').classList.toggle('on',!!catFilter);$('catpick').hidden=!present.length;
+  if(catFilter)rows=rows.filter(function(i){return catFilter===NO_CAT?!i.category:i.category===catFilter});
   if(q)rows=rows.filter(function(i){return(i.name+' '+(i.category||'')+' '+(i.place||'')+' '+(i.notes||'')).toLowerCase().indexOf(q)>=0});
-  $('q').hidden=!mine.length;$('sortbar').hidden=mine.length<2;$('sort').value=sortMode;$('dock').hidden=tab!=='junk';
+  $('findbar').hidden=!mine.length;$('sortbar').hidden=mine.length<2;$('sort').value=sortMode;$('dock').hidden=tab!=='junk';
   var so=$('sort').options;for(var k=0;k<so.length;k++){if(so[k].value==='askhigh')so[k].text=(sold?'Sold price':'For sale price')+', high to low';if(so[k].value==='asklow')so[k].text=(sold?'Sold price':'For sale price')+', low to high'}
   ['junk','booth','sold'].forEach(function(t){$('n-'+t).textContent=items.filter(function(i){return stage(i)===t}).length;$('tab-'+t).setAttribute('aria-selected',t===tab?'true':'false')});
   var n=mine.length,total=mine.reduce(function(s,i){return s+(i.priceCents||0)},0),html;
@@ -557,16 +575,19 @@ function renderList(){
       '<div class="slide"><button class="open" type="button"'+(live?'':' disabled')+'><span class="thumb">'+th+'</span>'+
       '<span class="rtxt">'+(live?'':'<span class="pill">Example</span>')+'<span class="rname">'+esc(i.name)+'</span><span class="rmeta">'+esc(meta)+'</span></span></button>'+
       '<span class="side">'+side+'</span></div></li>'}).join('');
-  openRow=null;if(sorter)sorter.option('disabled',ex||!n||!!q);
+  openRow=null;if(sorter)sorter.option('disabled',ex||!n||!!q||!!catFilter);
   var hint=$('hint'),drag=n>1&&sorter?' Press and hold an entry, then drag it up or down, to put the list in your own order.':'';
   hint.hidden=false;
   if(ex)hint.textContent='These three are examples. They go away when you save your first item.';
-  else if(q&&!rows.length)hint.textContent='Nothing matches \u201c'+$('q').value.trim()+'\u201d.';
+  else if((q||catFilter)&&!rows.length)hint.textContent=q?'Nothing matches \u201c'+$('q').value.trim()+'\u201d'+(catFilter?' in this category.':'.'):'Nothing in this category.';
+  else if(q||catFilter)hint.textContent='Showing '+rows.length+' of '+n+'.'+(catFilter?' Choose All categories to see the rest.':' Clear the search box to see the rest.');
   else if(!n){if(sold)hint.textContent='When something sells, swipe it to the left in the Booth and tap Sold, or open it and tap Mark as sold.';
     else if(booth)hint.textContent='When an item goes out for sale, swipe it to the left in the Junkyard and tap Booth, or open it and tap Move to Booth.';else hint.hidden=true}
   else hint.textContent='Swipe an entry to the left for '+(sold?'Junkyard, Booth, Share, Edit and Delete.':(booth?'Sold, Share, Edit and Delete.':'Booth, Sold, Share, Edit and Delete.'))+drag;
 }
-function setTab(t){tab=t==='sold'||t==='booth'?t:'junk';$('q').value='';sortItems();renderList();try{window.scrollTo(0,0)}catch(e){}}
+var catFilter='',NO_CAT='__none';
+$('catf').addEventListener('change',function(){catFilter=this.value;renderList()});
+function setTab(t){tab=t==='sold'||t==='booth'?t:'junk';$('q').value='';catFilter='';sortItems();renderList();try{window.scrollTo(0,0)}catch(e){}}
 $('tab-junk').addEventListener('click',function(){setTab('junk')});
 $('tab-booth').addEventListener('click',function(){setTab('booth')});
 $('tab-sold').addEventListener('click',function(){setTab('sold')});
