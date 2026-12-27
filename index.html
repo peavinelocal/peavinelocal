@@ -167,6 +167,8 @@ dialog.full[open]{display:flex;flex-direction:column}
         <option>Estate Sale</option>
         <option>Online Sale</option>
         <option>Yard Sale</option>
+        <option>Thrift Store</option>
+        <option>Resale Store</option>
         <option>Found</option>
         <option>Other</option>
       </select></div>
@@ -415,7 +417,7 @@ function openForm(item,restore){
   if(!formDlg.open)formDlg.showModal();
   formDlg.querySelector('.dbody').scrollTop=0;
 }
-var PLACES=['Estate Sale','Online Sale','Yard Sale','Found'];
+var PLACES=['Estate Sale','Online Sale','Yard Sale','Thrift Store','Resale Store','Found'];
 function setPlace(p){var sel=$('f-place'),o=$('f-place-other');p=p||'';
   if(!p){sel.value='';o.value='';o.hidden=true}
   else if(PLACES.indexOf(p)>=0){sel.value=p;o.value='';o.hidden=true}
