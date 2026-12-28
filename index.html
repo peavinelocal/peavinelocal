@@ -304,6 +304,15 @@ dialog.full[open]{display:flex;flex-direction:column}
 .gnav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:0;background:rgba(14,21,19,.7);color:#fff;font-size:24px;display:grid;place-items:center}
 .gnav.prev{left:8px}.gnav.next{right:8px}
 .gcount{position:absolute;right:10px;bottom:28px;padding:2px 9px;border-radius:99px;background:rgba(14,21,19,.7);color:#fff;font-size:14px;font-variant-numeric:tabular-nums}
+.strip figure{cursor:zoom-in}
+#viewDlg{background:#000}
+.vstrip{flex:1;min-height:0;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.vstrip::-webkit-scrollbar{display:none}
+.vstrip figure{flex:none;width:100%;min-width:0;height:100%;margin:0;scroll-snap-align:center;display:grid;place-items:center;overflow:hidden}
+.vstrip img{display:block;max-width:100%;max-height:100%;object-fit:contain}
+.vclose{position:absolute;top:calc(10px + env(safe-area-inset-top));right:12px;width:50px;height:50px;border-radius:50%;border:0;background:rgba(255,255,255,.22);color:#fff;font-size:30px;line-height:1;display:grid;place-items:center}
+.vcount{position:absolute;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);padding:3px 12px;border-radius:99px;background:rgba(255,255,255,.22);color:#fff;font-size:15px;font-variant-numeric:tabular-nums}
+#viewDlg .gnav{background:rgba(255,255,255,.22)}
 .dprice{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .dprice .tag{--hole:var(--milk);font-size:26px;padding:9px 16px 9px 30px}
 .dprice>span:last-child{color:var(--muted);font-size:16px;text-align:right}
@@ -411,6 +420,13 @@ dialog.full[open]{display:flex;flex-direction:column}
     <button class="btn danger" id="a-clear" type="button">Remove price</button>
     <button class="btn quiet" id="a-cancel" type="button">Cancel</button>
   </div>
+</dialog>
+<dialog class="full" id="viewDlg" aria-label="Photo, full screen">
+  <div class="vstrip" id="v-strip" tabindex="0" aria-label="Photos"></div>
+  <button class="vclose" id="v-close" type="button" aria-label="Close full screen">&times;</button>
+  <button class="gnav prev" id="v-prev" type="button" aria-label="Previous photo">&#8249;</button>
+  <button class="gnav next" id="v-next" type="button" aria-label="Next photo">&#8250;</button>
+  <span class="vcount" id="v-count"></span>
 </dialog>
 <dialog class="full" id="cropDlg" aria-labelledby="cropTitle">
   <div class="dhead">
@@ -911,6 +927,22 @@ strip.addEventListener('scroll',function(){window.requestAnimationFrame(updateGa
 $('d-prev').addEventListener('click',function(){galGo(-1)});$('d-next').addEventListener('click',function(){galGo(1)});
 detailDlg.addEventListener('keydown',function(e){if(formDlg.open||$('confirmDlg').open)return;
   if(e.key==='ArrowLeft'){galGo(-1);e.preventDefault()}else if(e.key==='ArrowRight'){galGo(1);e.preventDefault()}});
+/* tap the photo on an item's screen to see it full screen; swipe sideways for the others */
+var viewDlg=$('viewDlg'),vstrip=$('v-strip');
+function vIndex(){return vstrip.clientWidth?Math.round(vstrip.scrollLeft/vstrip.clientWidth):0}
+function vUpdate(){var n=vstrip.children.length,i=Math.min(vIndex(),Math.max(0,n-1));
+  $('v-prev').hidden=n<2||i===0;$('v-next').hidden=n<2||i>=n-1;$('v-count').hidden=n<2;$('v-count').textContent=(i+1)+' of '+n}
+function vGo(step){var n=vstrip.children.length,i=Math.max(0,Math.min(n-1,vIndex()+step));vstrip.scrollTo({left:i*vstrip.clientWidth,behavior:'smooth'})}
+function openViewer(i){var imgs=strip.querySelectorAll('img');if(!imgs.length)return;
+  vstrip.innerHTML=Array.prototype.map.call(imgs,function(im){return'<figure><img src="'+esc(im.getAttribute('src'))+'" alt="'+esc(im.getAttribute('alt')||'')+'"></figure>'}).join('');
+  viewDlg.showModal();vstrip.scrollLeft=Math.max(0,i)*vstrip.clientWidth;vUpdate()}
+function closeViewer(){var i=vIndex();if(viewDlg.open)viewDlg.close();vstrip.innerHTML='';strip.scrollLeft=i*strip.clientWidth;updateGal()}
+strip.addEventListener('click',function(e){var f=e.target.closest('figure');if(f)openViewer(Array.prototype.indexOf.call(strip.children,f))});
+vstrip.addEventListener('scroll',function(){window.requestAnimationFrame(vUpdate)});
+$('v-close').addEventListener('click',closeViewer);
+$('v-prev').addEventListener('click',function(){vGo(-1)});$('v-next').addEventListener('click',function(){vGo(1)});
+viewDlg.addEventListener('cancel',function(e){e.preventDefault();closeViewer()});
+viewDlg.addEventListener('keydown',function(e){if(e.key==='ArrowLeft'){vGo(-1);e.preventDefault()}else if(e.key==='ArrowRight'){vGo(1);e.preventDefault()}});
 function openDetail(id){var it=items.filter(function(i){return i.id===id})[0];if(!it)return;
   detailId=id;strip.removeAttribute('data-seq');fillDetail(it);
   if(!detailDlg.open)detailDlg.showModal();detailDlg.querySelector('.dbody').scrollTop=0}
