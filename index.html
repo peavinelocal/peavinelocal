@@ -181,6 +181,9 @@ dialog.full[open]{display:flex;flex-direction:column}
 .sel::after{content:"";position:absolute;right:18px;top:50%;width:10px;height:10px;border-right:2.5px solid var(--muted);border-bottom:2.5px solid var(--muted);transform:translateY(-70%) rotate(45deg);pointer-events:none}
 .field input[type=date]{display:block;min-width:0;max-width:100%;-webkit-appearance:none;appearance:none;padding-left:10px;padding-right:10px;font-size:16px;white-space:nowrap}
 .field input::-webkit-date-and-time-value{text-align:left;white-space:nowrap}
+.check{display:flex;align-items:center;gap:12px;min-height:46px;margin-top:-6px;font-size:18px}
+.check input{flex:none;width:28px;height:28px;margin:0;accent-color:var(--jade)}
+.field input:disabled{opacity:.55}
 .catedit{align-self:flex-start;min-height:40px;padding:0;font-size:16px}
 .field textarea{min-height:110px;resize:vertical;line-height:1.4}
 .field input:focus,.field textarea:focus,.field select:focus{border-color:var(--jade);outline:none}
@@ -257,7 +260,7 @@ dialog.full[open]{display:flex;flex-direction:column}
         <input id="f-date" type="date">
       </div>
     </div>
-    <p class="hint">Leave the price blank if it was free.</p>
+    <label class="check" for="f-free"><input id="f-free" type="checkbox"> I got it free</label>
     <div class="field">
       <label for="f-ask">For sale price</label>
       <div class="money"><span aria-hidden="true">$</span><input id="f-ask" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00"></div>
@@ -692,12 +695,13 @@ function openForm(item,restore){
             :{id:null,photos:[],removed:[],dateEdited:false,dirty:false};
   $('formTitle').textContent=item?'Edit Item':'New Item';
   $('f-name').value=item?item.name:'';
-  $('f-price').value=item&&item.priceCents?(item.priceCents/100).toFixed(2):'';
+  $('f-price').value=item&&item.priceCents?(item.priceCents/100).toFixed(2):'';setFree(!!item&&!item.priceCents);
   $('f-ask').value=item&&hasAsk(item)?(item.askCents/100).toFixed(2):'';
   $('f-date').value=item?item.date:todayStr();
   setPlace(item?item.place:'');setCat(item?item.category:'');
   $('f-notes').value=item?(item.notes||''):'';
   if(restore){['name','price','ask','date','place','notes'].forEach(function(k){if(typeof restore[k]==='string')$('f-'+k).value=restore[k]});
+    if(typeof restore.free==='boolean'){var keep=$('f-price').value;setFree(restore.free);if(!restore.free)$('f-price').value=keep}
     if(typeof restore.placeOther==='string')$('f-place-other').value=restore.placeOther;$('f-place-other').hidden=$('f-place').value!=='Other';
     if(typeof restore.cat==='string'){fillCats(restore.cat);if(typeof restore.catNew==='string')$('f-cat-new').value=restore.catNew}
     draft.dateEdited=!!restore.dateEdited||!!item;draft.dirty=true}
@@ -769,6 +773,9 @@ function setPlace(p){var sel=$('f-place'),o=$('f-place-other');p=p||'';
   else{sel.value='Other';o.value=p==='Other'?'':p;o.hidden=false}}
 function getPlace(){var v=$('f-place').value;if(v!=='Other')return v;return $('f-place-other').value.trim()||'Other'}
 $('f-place').addEventListener('change',function(){var o=$('f-place-other');o.hidden=this.value!=='Other';if(!o.hidden)o.focus()});
+/* "I got it free": ticking it clears and locks the price box */
+function setFree(on){var b=$('f-free'),pr=$('f-price');b.checked=!!on;pr.disabled=!!on;pr.placeholder=on?'Free':'0.00';if(on)pr.value=''}
+$('f-free').addEventListener('change',function(){setFree(this.checked);if(draft)draft.dirty=true;showErr('f-err','');if(!this.checked)$('f-price').focus()});
 function renderDraftPhotos(){
   var box=$('f-photos');box.hidden=!draft.photos.length;
   var can=!!window.Cropper;$('f-photo-tip').hidden=!can||!draft.photos.length;
@@ -833,8 +840,8 @@ formDlg.addEventListener('cancel',function(e){e.preventDefault();cancelForm()});
 
 $('f-save').addEventListener('click',function(){
   if(!draft)return;var d=draft;
-  var name=$('f-name').value.trim(),raw=$('f-price').value.trim(),cents=raw?parseMoney(raw):0;
-  if(cents===null){showErr('f-err','Enter the price as a number, like 12.50. Leave it blank if the item was free.');$('f-price').focus();return}
+  var name=$('f-name').value.trim(),free=$('f-free').checked,raw=free?'':$('f-price').value.trim(),cents=free?0:(raw?parseMoney(raw):null);
+  if(cents===null){showErr('f-err',raw?'Enter the price you paid as a number, like 12.50.':'Enter the price you paid, or tick \u201cI got it free\u201d.');$('f-price').focus();return}
   var rawAsk=$('f-ask').value.trim(),askCents=rawAsk?parseMoney(rawAsk):null;
   if(rawAsk&&(askCents===null||askCents<=0)){showErr('f-err','Enter the for-sale price as a number, like 125 or 125.00, or leave it blank.');$('f-ask').focus();return}
   if(!name&&!d.photos.length){showErr('f-err','Add a photo or type what the item is.');$('f-name').focus();return}
@@ -999,7 +1006,7 @@ $('addBtn').addEventListener('click',function(){openForm(null)});
 /* ---------- start ---------- */
 function snapshot(){return{
   q:$('q').value,detail:detailId,tab:tab,
-  form:draft?{id:draft.id,name:$('f-name').value,price:$('f-price').value,ask:$('f-ask').value,date:$('f-date').value,dateEdited:draft.dateEdited,place:$('f-place').value,placeOther:$('f-place-other').value,cat:$('f-cat').value,catNew:$('f-cat-new').value,notes:$('f-notes').value}:null}}
+  form:draft?{id:draft.id,name:$('f-name').value,price:$('f-price').value,free:$('f-free').checked,ask:$('f-ask').value,date:$('f-date').value,dateEdited:draft.dateEdited,place:$('f-place').value,placeOther:$('f-place-other').value,cat:$('f-cat').value,catNew:$('f-cat-new').value,notes:$('f-notes').value}:null}}
 function start(saved){
   saved=saved||{};
   openDB().then(function(d){db=d},function(){db=null;
