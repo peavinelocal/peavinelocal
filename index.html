@@ -164,6 +164,10 @@ button.tag{border:0;font:inherit;font-weight:700}
 <style>
 dialog{color:var(--ink);background:var(--milk);border:0;padding:0}
 dialog:focus,dialog:focus-visible{outline:none}
+.rain{position:fixed;inset:0;z-index:60;pointer-events:none;overflow:hidden}
+.rain span{position:absolute;top:-70px;font:700 30px/1 var(--display);color:var(--jade);animation:dollarfall 2s linear forwards;will-change:transform}
+.rain span.g{color:#C2902A}
+@keyframes dollarfall{from{transform:translateY(0) rotate(0deg)}to{transform:translateY(calc(100vh + 160px)) rotate(var(--r,0deg))}}
 dialog::backdrop{background:rgba(10,18,16,.55)}
 dialog.full{width:100%;height:100%;max-width:100%;max-height:100dvh;margin:0;overflow:hidden}
 dialog.full[open]{display:flex;flex-direction:column}
@@ -1045,11 +1049,17 @@ function registerSound(ctx,t){
   ding(t+0.10,2093,0.55);ding(t+0.22,2637,0.5)}
 function playRegister(){if(!actx)return;try{registerSound(actx,actx.currentTime+0.03)}catch(e){}}
 window.__peavineRegisterSound=registerSound;   /* lets the sound be checked without a speaker */
+/* a quick shower of dollar signs when an item is marked sold; skipped when the phone is set to reduce motion */
+function rainDollars(){
+  try{if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return}catch(e){}
+  var host=detailDlg.open?detailDlg:document.body,box=document.createElement('div'),h='';box.className='rain';box.setAttribute('aria-hidden','true');
+  for(var i=0;i<36;i++)h+='<span'+(i%3===0?' class="g"':'')+' style="left:'+(Math.random()*96).toFixed(1)+'%;font-size:'+(20+Math.random()*26).toFixed(0)+'px;animation-delay:'+(Math.random()*0.9).toFixed(2)+'s;animation-duration:'+(1.3+Math.random()*1.1).toFixed(2)+'s;--r:'+(Math.random()*70-35).toFixed(0)+'deg">$</span>';
+  box.innerHTML=h;host.appendChild(box);setTimeout(function(){if(box.parentNode)box.parentNode.removeChild(box)},3600)}
 function saveSold(cents,date){var it=byId(soldId);if(!it){soldDlg.close();return}
   var was=hasSold(it),c0=it.soldCents,d0=it.soldDate;
   if(cents===null){delete it.soldCents;delete it.soldDate}else{it.soldCents=cents;it.soldDate=date}
   it.updatedAt=Date.now();
-  store.save(it,[],[]).then(function(){if(!was&&cents!==null)playRegister();soldDlg.close();sortItems();renderList();if(detailId===it.id)fillDetail(it)},
+  store.save(it,[],[]).then(function(){var fresh=!was&&cents!==null;if(fresh)playRegister();soldDlg.close();sortItems();renderList();if(detailId===it.id)fillDetail(it);if(fresh)rainDollars()},
     function(){if(was){it.soldCents=c0;it.soldDate=d0}else{delete it.soldCents;delete it.soldDate}
       showErr('so-err','This could not be saved. The phone may be low on storage.')})}
 $('so-save').addEventListener('click',function(){primeSound();var c=parseMoney($('so-price').value),d=$('so-date').value;
