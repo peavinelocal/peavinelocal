@@ -911,7 +911,7 @@ $('d-del').addEventListener('click',function(){removeItem(byId(detailId))});
 
 /* ---------- share: photos plus the details, through the phone's share menu ---------- */
 var shareDlg=$('shareDlg'),shareData=null;
-function shareText(it){var l=[it.name];if(hasSold(it))l.push('Sold for: '+money(it.soldCents));else if(hasAsk(it))l.push('For sale: '+money(it.askCents));
+function shareText(it){var l=[it.name];if(hasSold(it))l.push('Sold for: '+money(it.soldCents));if(hasAsk(it))l.push('For sale: '+money(it.askCents));l.push('Cost: '+cost(it.priceCents));
   if(it.category)l.push('Category: '+it.category);l.push('Date: '+longDate(it.date));
   if(it.place)l.push('From: '+it.place);if(it.notes)l.push('Notes: '+it.notes);return l.join('\n')}
 function photoName(it,i){var b=(it.name||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40)||'item';return b+'-'+(i+1)+'.jpg'}
