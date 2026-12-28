@@ -305,6 +305,8 @@ dialog.full[open]{display:flex;flex-direction:column}
 .gnav.prev{left:8px}.gnav.next{right:8px}
 .gcount{position:absolute;right:10px;bottom:28px;padding:2px 9px;border-radius:99px;background:rgba(14,21,19,.7);color:#fff;font-size:14px;font-variant-numeric:tabular-nums}
 .strip figure{cursor:zoom-in}
+.gfull{position:absolute;top:10px;right:10px;width:44px;height:44px;padding:0;border-radius:50%;border:0;background:rgba(14,21,19,.7);color:#fff;display:grid;place-items:center}
+.gfull svg{width:22px;height:22px}
 #viewDlg{background:#000}
 .vstrip{flex:1;min-height:0;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
 .vstrip::-webkit-scrollbar{display:none}
@@ -339,6 +341,7 @@ dialog.full[open]{display:flex;flex-direction:column}
       <button class="gnav prev" id="d-prev" type="button" aria-label="Previous photo">&#8249;</button>
       <button class="gnav next" id="d-next" type="button" aria-label="Next photo">&#8250;</button>
       <span class="gcount" id="d-count"></span>
+      <button class="gfull" id="d-full" type="button" aria-label="View photo full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H4v5"/><path d="M15 4h5v5"/><path d="M9 20H4v-5"/><path d="M15 20h5v-5"/></svg></button>
     </div>
     <div class="sheet">
     <div class="dprice"><span class="dask"><button class="tag" id="d-ask" type="button"></button><button class="setprice" id="d-setask" type="button">Set for-sale price</button><span class="paid" id="d-paid"></span></span><span id="d-date" hidden></span></div>
@@ -939,6 +942,7 @@ function openViewer(i){var imgs=strip.querySelectorAll('img');if(!imgs.length)re
 function closeViewer(){var i=vIndex();if(viewDlg.open)viewDlg.close();vstrip.innerHTML='';strip.scrollLeft=i*strip.clientWidth;updateGal()}
 strip.addEventListener('click',function(e){var f=e.target.closest('figure');if(f)openViewer(Array.prototype.indexOf.call(strip.children,f))});
 vstrip.addEventListener('scroll',function(){window.requestAnimationFrame(vUpdate)});
+$('d-full').addEventListener('click',function(){openViewer(galIndex())});
 $('v-close').addEventListener('click',closeViewer);
 $('v-prev').addEventListener('click',function(){vGo(-1)});$('v-next').addEventListener('click',function(){vGo(1)});
 viewDlg.addEventListener('cancel',function(e){e.preventDefault();closeViewer()});
