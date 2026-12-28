@@ -1025,14 +1025,34 @@ function openSold(it){if(!it)return;soldId=it.id;var was=hasSold(it),inp=$('so-p
   inp.value=was?(it.soldCents/100).toFixed(2):(hasAsk(it)?(it.askCents/100).toFixed(2):'');
   $('so-date').value=was&&it.soldDate?it.soldDate:todayStr();showErr('so-err','');
   if(!soldDlg.open)soldDlg.showModal();inp.focus();try{inp.select()}catch(e){}}
+/* cash-register sound when an item is marked sold. Made from tones in the phone, not a recording.
+   The sound has to be switched on by a tap (primeSound), and it stays quiet if the phone is on silent. */
+var actx=null;
+function primeSound(){try{var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;if(!actx)actx=new AC();if(actx.state==='suspended')actx.resume()}catch(e){}}
+function registerSound(ctx,t){
+  var out=ctx.createGain();out.gain.value=0.9;out.connect(ctx.destination);
+  /* "cha": the key and drawer, a short burst of noise with a low thump under it */
+  var len=Math.floor(ctx.sampleRate*0.09),buf=ctx.createBuffer(1,len,ctx.sampleRate),d=buf.getChannelData(0);
+  for(var i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.5);
+  var n=ctx.createBufferSource(),bp=ctx.createBiquadFilter(),ng=ctx.createGain();n.buffer=buf;bp.type='bandpass';bp.frequency.value=1800;bp.Q.value=0.8;ng.gain.value=0.8;
+  n.connect(bp);bp.connect(ng);ng.connect(out);n.start(t);
+  var th=ctx.createOscillator(),tg=ctx.createGain();th.type='sine';th.frequency.setValueAtTime(160,t);th.frequency.exponentialRampToValueAtTime(70,t+0.08);
+  tg.gain.setValueAtTime(0.5,t);tg.gain.exponentialRampToValueAtTime(0.001,t+0.1);th.connect(tg);tg.connect(out);th.start(t);th.stop(t+0.12);
+  /* "ching": two quick bell strikes */
+  function ding(at,f,vol){[1,2.76,5.4].forEach(function(m,k){var o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.value=f*m;
+    g.gain.setValueAtTime(0.0001,at);g.gain.exponentialRampToValueAtTime(vol/(k?3*k:1),at+0.005);g.gain.exponentialRampToValueAtTime(0.0001,at+(k?0.45:1.1));
+    o.connect(g);g.connect(out);o.start(at);o.stop(at+1.2)})}
+  ding(t+0.10,2093,0.55);ding(t+0.22,2637,0.5)}
+function playRegister(){if(!actx)return;try{registerSound(actx,actx.currentTime+0.03)}catch(e){}}
+window.__peavineRegisterSound=registerSound;   /* lets the sound be checked without a speaker */
 function saveSold(cents,date){var it=byId(soldId);if(!it){soldDlg.close();return}
   var was=hasSold(it),c0=it.soldCents,d0=it.soldDate;
   if(cents===null){delete it.soldCents;delete it.soldDate}else{it.soldCents=cents;it.soldDate=date}
   it.updatedAt=Date.now();
-  store.save(it,[],[]).then(function(){soldDlg.close();sortItems();renderList();if(detailId===it.id)fillDetail(it)},
+  store.save(it,[],[]).then(function(){if(!was&&cents!==null)playRegister();soldDlg.close();sortItems();renderList();if(detailId===it.id)fillDetail(it)},
     function(){if(was){it.soldCents=c0;it.soldDate=d0}else{delete it.soldCents;delete it.soldDate}
       showErr('so-err','This could not be saved. The phone may be low on storage.')})}
-$('so-save').addEventListener('click',function(){var c=parseMoney($('so-price').value),d=$('so-date').value;
+$('so-save').addEventListener('click',function(){primeSound();var c=parseMoney($('so-price').value),d=$('so-date').value;
   if(c===null){showErr('so-err','Type what it sold for as a number, like 125 or 125.00.');$('so-price').focus();return}
   saveSold(c,parseDay(d)?d:todayStr())});
 $('so-price').addEventListener('input',function(){showErr('so-err','')});
