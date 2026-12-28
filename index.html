@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Peavine Local JNKN</title>
-<meta name="claude:search" content="A phone-sized log for a vintage and antique reselling booth. Add each item with photos, what it cost or that it was free, a category from a list the person can edit, the date, where it came from and notes, then set a for-sale price on each one and see the potential profit, and browse, search, sort, reorder, share, edit or delete entries. Items start in the Junkyard list, can be moved to the Booth list when they go out for sale, and move to the Sold list with the sale price and profit when they sell. Items are listed with thumbnail photos and manila price tags on a pale green background. Also called an inventory tracker or buy log for antiques, flea market finds and junkin'.">
+<meta name="claude:search" content="A phone-sized log for a vintage and antique reselling booth. Add each item with photos that can be cropped, what it cost or that it was free, a category from a list the person can edit, the date, where it came from and notes, then set a for-sale price on each one and see the potential profit, and browse, search, sort, reorder, share, edit or delete entries. Items start in the Junkyard list, can be moved to the Booth list when they go out for sale, and move to the Sold list with the sale price and profit when they sell. Items are listed with thumbnail photos and manila price tags on a pale green background. Also called an inventory tracker or buy log for antiques, flea market finds and junkin'.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Peavine Local">
@@ -14,6 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Stardos+Stencil:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="cropper.min.css">
 <style>
 /* Plan: jadeite milk-glass page, crate-stencil wordmark, manila price tags as the one loud element. One column, thumb-sized controls. */
 :root{--milk:#EDF2EA;--card:#FAFBF6;--ink:#1C2826;--muted:#56665F;--line:#D3DCD0;--jade:#2C7A62;--on-jade:#FFFFFF;--jade-soft:#D3E7DC;--tag:#E9D3A1;--tag-ink:#3A2C12;--rust:#A5402A;--on-rust:#FFFFFF;
@@ -192,7 +193,28 @@ dialog.full[open]{display:flex;flex-direction:column}
 .photos{display:flex;flex-wrap:wrap;gap:10px}
 .ph{position:relative;width:92px;height:92px;border-radius:10px;overflow:hidden;background:var(--jade-soft)}
 .ph img{width:100%;height:100%;object-fit:cover;display:block}
-.ph button{position:absolute;top:4px;right:4px;width:32px;height:32px;border-radius:50%;border:0;background:rgba(14,21,19,.78);color:#fff;font-size:20px;line-height:1;display:grid;place-items:center}
+.ph .phx{position:absolute;top:4px;right:4px;width:32px;height:32px;border-radius:50%;border:0;background:rgba(14,21,19,.78);color:#fff;font-size:20px;line-height:1;display:grid;place-items:center}
+.ph .phc{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;background:none}
+.ph .phc span{position:absolute;left:0;right:0;bottom:0;padding:3px 0;background:rgba(14,21,19,.74);color:#fff;font-size:13px;font-weight:700;text-align:center}
+.cropwrap{flex:1;min-height:0;overflow:hidden;background:#0E1513}
+.cropwrap img{display:block;max-width:100%;max-height:100%}
+.crophint{flex:none;margin:0;padding:8px 18px;font-size:15px;color:var(--muted);text-align:center}
+/* bigger crop handles for fingers */
+.cropper-container .cropper-point{width:18px;height:18px;border-radius:50%;opacity:1;background:#fff;border:3px solid #39f}
+.cropper-container .cropper-point.point-e{right:-9px;margin-top:-9px}
+.cropper-container .cropper-point.point-w{left:-9px;margin-top:-9px}
+.cropper-container .cropper-point.point-n{top:-9px;margin-left:-9px}
+.cropper-container .cropper-point.point-s{bottom:-9px;margin-left:-9px}
+.cropper-container .cropper-point.point-ne{right:-9px;top:-9px}
+.cropper-container .cropper-point.point-nw{left:-9px;top:-9px}
+.cropper-container .cropper-point.point-sw{left:-9px;bottom:-9px}
+.cropper-container .cropper-point.point-se{right:-9px;bottom:-9px;width:18px;height:18px;opacity:1}
+.cropper-container .cropper-point.point-se::before{display:none}
+.cropper-container .cropper-line.line-e{right:-11px;width:22px}
+.cropper-container .cropper-line.line-w{left:-11px;width:22px}
+.cropper-container .cropper-line.line-n{top:-11px;height:22px}
+.cropper-container .cropper-line.line-s{bottom:-11px;height:22px}
+.cropper-container .cropper-line{background:transparent}
 .pbtns{display:grid}
 </style>
 <dialog class="full" id="formDlg" aria-labelledby="formTitle">
@@ -211,6 +233,7 @@ dialog.full[open]{display:flex;flex-direction:column}
         </label>
       </div>
       <input class="sr" id="f-lib" type="file" accept="image/*" multiple>
+      <p class="hint" id="f-photo-tip" hidden>Tap a photo to crop it.</p>
       <p class="err" id="f-photo-err" hidden></p>
     </div>
     <div class="field">
@@ -235,6 +258,11 @@ dialog.full[open]{display:flex;flex-direction:column}
       </div>
     </div>
     <p class="hint">Leave the price blank if it was free.</p>
+    <div class="field">
+      <label for="f-ask">For sale price</label>
+      <div class="money"><span aria-hidden="true">$</span><input id="f-ask" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00"></div>
+    </div>
+    <p class="hint">Leave this blank if it isn't priced yet. It can be set later from the item's tag.</p>
     <p class="err" id="f-err" hidden></p>
     <div class="field">
       <label for="f-place">Where you got it</label>
@@ -373,6 +401,15 @@ dialog.full[open]{display:flex;flex-direction:column}
     <button class="btn quiet" id="a-cancel" type="button">Cancel</button>
   </div>
 </dialog>
+<dialog class="full" id="cropDlg" aria-labelledby="cropTitle">
+  <div class="dhead">
+    <button class="link" id="cr-cancel" type="button">Cancel</button>
+    <h2 id="cropTitle">Crop photo</h2>
+  </div>
+  <div class="cropwrap"><img id="cr-img" alt="Photo being cropped"></div>
+  <p class="crophint">Drag the corners to choose the part to keep. Pinch to zoom.</p>
+  <div class="dfoot"><button class="btn" id="cr-use" type="button">Use this crop</button></div>
+</dialog>
 <dialog id="catDlg" aria-labelledby="ct-title">
   <h2 id="ct-title">Categories</h2>
   <p>This is your own list. Add the kinds of things you buy, and remove the ones you don't use.</p>
@@ -416,6 +453,7 @@ dialog.full[open]{display:flex;flex-direction:column}
 </dialog>
 
 <script src="sortable.min.js"></script>
+<script src="cropper.min.js"></script>
 <script>
 (function(){
 'use strict';
@@ -655,10 +693,11 @@ function openForm(item,restore){
   $('formTitle').textContent=item?'Edit Item':'New Item';
   $('f-name').value=item?item.name:'';
   $('f-price').value=item&&item.priceCents?(item.priceCents/100).toFixed(2):'';
+  $('f-ask').value=item&&hasAsk(item)?(item.askCents/100).toFixed(2):'';
   $('f-date').value=item?item.date:todayStr();
   setPlace(item?item.place:'');setCat(item?item.category:'');
   $('f-notes').value=item?(item.notes||''):'';
-  if(restore){['name','price','date','place','notes'].forEach(function(k){if(typeof restore[k]==='string')$('f-'+k).value=restore[k]});
+  if(restore){['name','price','ask','date','place','notes'].forEach(function(k){if(typeof restore[k]==='string')$('f-'+k).value=restore[k]});
     if(typeof restore.placeOther==='string')$('f-place-other').value=restore.placeOther;$('f-place-other').hidden=$('f-place').value!=='Other';
     if(typeof restore.cat==='string'){fillCats(restore.cat);if(typeof restore.catNew==='string')$('f-cat-new').value=restore.catNew}
     draft.dateEdited=!!restore.dateEdited||!!item;draft.dirty=true}
@@ -732,12 +771,45 @@ function getPlace(){var v=$('f-place').value;if(v!=='Other')return v;return $('f
 $('f-place').addEventListener('change',function(){var o=$('f-place-other');o.hidden=this.value!=='Other';if(!o.hidden)o.focus()});
 function renderDraftPhotos(){
   var box=$('f-photos');box.hidden=!draft.photos.length;
-  box.innerHTML=draft.photos.map(function(p,i){return'<div class="ph"><img src="'+esc(p.thumb)+'" alt="Photo '+(i+1)+'"><button type="button" data-rm="'+esc(p.id)+'" aria-label="Remove photo '+(i+1)+'">&times;</button></div>'}).join('');
+  var can=!!window.Cropper;$('f-photo-tip').hidden=!can||!draft.photos.length;
+  box.innerHTML=draft.photos.map(function(p,i){return'<div class="ph">'+
+    (can?'<button class="phc" type="button" data-crop="'+esc(p.id)+'" aria-label="Crop photo '+(i+1)+'"><img src="'+esc(p.thumb)+'" alt=""><span>Crop</span></button>':'<img src="'+esc(p.thumb)+'" alt="Photo '+(i+1)+'">')+
+    '<button class="phx" type="button" data-rm="'+esc(p.id)+'" aria-label="Remove photo '+(i+1)+'">&times;</button></div>'}).join('');
 }
-$('f-photos').addEventListener('click',function(e){var b=e.target.closest('[data-rm]');if(!b)return;
+$('f-photos').addEventListener('click',function(e){var b=e.target.closest('[data-rm]');
+  if(!b){var c=e.target.closest('[data-crop]');if(c)openCrop(c.getAttribute('data-crop'));return}
   var id=b.getAttribute('data-rm'),p=draft.photos.filter(function(x){return x.id===id})[0];
   if(p&&!p.buf)draft.removed.push(id);
   draft.photos=draft.photos.filter(function(x){return x.id!==id});draft.dirty=true;renderDraftPhotos()});
+/* crop a photo: works on a photo just added and on one saved earlier */
+var cropDlg=$('cropDlg'),cropper=null,cropFor=null,cropUrl=null;
+function endCrop(){if(cropper){try{cropper.destroy()}catch(e){}cropper=null}
+  if(cropUrl){URL.revokeObjectURL(cropUrl);cropUrl=null}$('cr-img').removeAttribute('src');cropFor=null;$('cr-use').disabled=false;if(cropDlg.open)cropDlg.close()}
+function openCrop(pid){if(!draft||!window.Cropper)return;var d=draft,p=d.photos.filter(function(x){return x.id===pid})[0];if(!p)return;
+  function bad(){if(d===draft)showErr('f-photo-err','That photo could not be opened for cropping.')}
+  showErr('f-photo-err','');
+  (p.buf?Promise.resolve(p):store.photo(pid)).then(function(rec){
+    if(d!==draft)return;if(!rec||!rec.buf)return bad();
+    var img=$('cr-img');cropFor=pid;cropUrl=URL.createObjectURL(new Blob([rec.buf],{type:rec.type||'image/jpeg'}));
+    img.onload=function(){img.onload=null;if(cropFor!==pid)return;
+      try{cropper=new Cropper(img,{viewMode:1,dragMode:'move',autoCropArea:0.9,background:false,center:false,toggleDragModeOnDblclick:false,checkOrientation:false})}catch(e){endCrop();bad()}};
+    img.onerror=function(){img.onerror=null;endCrop();bad()};
+    cropDlg.showModal();img.src=cropUrl},bad)}
+$('cr-cancel').addEventListener('click',endCrop);
+cropDlg.addEventListener('cancel',function(e){e.preventDefault();endCrop()});
+$('cr-use').addEventListener('click',function(){
+  if(!cropper||!draft){endCrop();return}
+  var d=draft,pid=cropFor,c=cropper.getCroppedCanvas({maxWidth:1600,maxHeight:1600,imageSmoothingEnabled:true,imageSmoothingQuality:'high'});
+  if(!c||!c.width||!c.height){endCrop();return}
+  var t=document.createElement('canvas'),m=Math.min(c.width,c.height);t.width=t.height=240;
+  t.getContext('2d').drawImage(c,(c.width-m)/2,(c.height-m)/2,m,m,0,0,240,240);
+  var thumb=t.toDataURL('image/jpeg',0.72);this.disabled=true;
+  c.toBlob(function(b){
+    if(!b||d!==draft){endCrop();return}
+    b.arrayBuffer().then(function(buf){
+      for(var k=0;k<d.photos.length;k++)if(d.photos[k].id===pid){if(!d.photos[k].buf)d.removed.push(pid);d.photos[k]={id:uid(),type:'image/jpeg',buf:buf,thumb:thumb};break}
+      d.dirty=true;renderDraftPhotos();endCrop()},endCrop)},'image/jpeg',0.82)});
+
 function addFiles(input){
   var files=Array.from(input.files||[]);input.value='';if(!files.length||!draft)return;
   var d=draft,room=MAX_PHOTOS-d.photos.length;showErr('f-photo-err','');
@@ -748,7 +820,7 @@ function addFiles(input){
     if(d===draft)showErr('f-photo-err','That photo could not be read. Try adding it again.')})})},Promise.resolve());
 }
 $('f-lib').addEventListener('change',function(){addFiles(this)});
-['f-name','f-price','f-cat','f-cat-new','f-place','f-place-other','f-notes'].forEach(function(id){$(id).addEventListener('input',function(){if(draft)draft.dirty=true;showErr('f-err','')})});
+['f-name','f-price','f-ask','f-cat','f-cat-new','f-place','f-place-other','f-notes'].forEach(function(id){$(id).addEventListener('input',function(){if(draft)draft.dirty=true;showErr('f-err','')})});
 $('f-date').addEventListener('input',function(){if(draft){draft.dirty=true;draft.dateEdited=true}});
 
 function closeForm(){draft=null;if(formDlg.open)formDlg.close()}
@@ -763,6 +835,8 @@ $('f-save').addEventListener('click',function(){
   if(!draft)return;var d=draft;
   var name=$('f-name').value.trim(),raw=$('f-price').value.trim(),cents=raw?parseMoney(raw):0;
   if(cents===null){showErr('f-err','Enter the price as a number, like 12.50. Leave it blank if the item was free.');$('f-price').focus();return}
+  var rawAsk=$('f-ask').value.trim(),askCents=rawAsk?parseMoney(rawAsk):null;
+  if(rawAsk&&(askCents===null||askCents<=0)){showErr('f-err','Enter the for-sale price as a number, like 125 or 125.00, or leave it blank.');$('f-ask').focus();return}
   if(!name&&!d.photos.length){showErr('f-err','Add a photo or type what the item is.');$('f-name').focus();return}
   showErr('f-err','');
   var now=Date.now(),isNew=!d.id,id=d.id||uid(),prev=items.filter(function(i){return i.id===id})[0];
@@ -770,7 +844,7 @@ $('f-save').addEventListener('click',function(){
   var item={id:id,name:name||'Untitled find',priceCents:cents,date:date,place:getPlace(),category:getCat(),notes:$('f-notes').value.trim(),geo:prev&&prev.geo||null,
     photos:d.photos.map(function(p){return{id:p.id,thumb:p.thumb}}),createdAt:prev?prev.createdAt:now,updatedAt:now};
   if(prev&&typeof prev.order==='number')item.order=prev.order;
-  if(prev&&hasAsk(prev))item.askCents=prev.askCents;
+  if(askCents!==null)item.askCents=askCents;
   if(prev&&hasSold(prev)){item.soldCents=prev.soldCents;item.soldDate=prev.soldDate}
   if(prev&&prev.inBooth)item.inBooth=true;
   var fresh=d.photos.filter(function(p){return p.buf}).map(function(p){return{id:p.id,itemId:id,type:p.type,buf:p.buf}});
@@ -924,7 +998,7 @@ $('addBtn').addEventListener('click',function(){openForm(null)});
 /* ---------- start ---------- */
 function snapshot(){return{
   q:$('q').value,detail:detailId,tab:tab,
-  form:draft?{id:draft.id,name:$('f-name').value,price:$('f-price').value,date:$('f-date').value,dateEdited:draft.dateEdited,place:$('f-place').value,placeOther:$('f-place-other').value,cat:$('f-cat').value,catNew:$('f-cat-new').value,notes:$('f-notes').value}:null}}
+  form:draft?{id:draft.id,name:$('f-name').value,price:$('f-price').value,ask:$('f-ask').value,date:$('f-date').value,dateEdited:draft.dateEdited,place:$('f-place').value,placeOther:$('f-place-other').value,cat:$('f-cat').value,catNew:$('f-cat-new').value,notes:$('f-notes').value}:null}}
 function start(saved){
   saved=saved||{};
   openDB().then(function(d){db=d},function(){db=null;

@@ -2,9 +2,9 @@
    With a connection it loads the newest version and refreshes the saved copy.
    Without one (or on a very slow one) it opens from the saved copy.
    Items and photos are not handled here; they already live on the phone. */
-const CACHE = 'peavine-local-app-v1';
+const CACHE = 'peavine-local-app-v2';
 const FONTS = 'peavine-local-fonts-v1';
-const APP_FILES = ['./', 'index.html', 'sortable.min.js'];
+const APP_FILES = ['./', 'index.html', 'sortable.min.js', 'cropper.min.js', 'cropper.min.css'];
 const SLOW_MS = 3500;
 
 self.addEventListener('install', (event) => {
