@@ -291,19 +291,25 @@ dialog.full[open]{display:flex;flex-direction:column}
 </dialog>
 
 <style>
-.gal{position:relative;border-radius:14px;overflow:hidden;background:var(--jade-soft)}
+.gal{position:sticky;top:0;z-index:0;overflow:hidden;background:#0E1513}   /* the photo stays put; the details sheet slides up over it */
+#detailDlg .dbody>div{display:block;padding:0}
+.sheet{position:relative;z-index:1;margin-top:-18px;min-height:calc(100dvh - 68px);display:flex;flex-direction:column;gap:18px;padding:22px max(18px,env(safe-area-inset-right)) 30px max(18px,env(safe-area-inset-left));border-radius:18px 18px 0 0;background:var(--milk);box-shadow:0 -8px 18px rgba(10,18,16,.22)}
+.sheet::before{content:"";position:absolute;top:8px;left:50%;width:40px;height:4px;margin-left:-20px;border-radius:99px;background:var(--line)}
+.gal[hidden]+.sheet{margin-top:0;min-height:0;border-radius:0;box-shadow:none}
+.gal[hidden]+.sheet::before{display:none}
 .strip{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
 .strip::-webkit-scrollbar{display:none}
-.strip figure{flex:none;width:100%;min-width:0;margin:0;scroll-snap-align:center;display:grid;place-items:center;aspect-ratio:4/3;background:#0E1513}
+.strip figure{flex:none;width:100%;min-width:0;height:min(75vw,44dvh,460px);margin:0;scroll-snap-align:center;overflow:hidden;background:#0E1513}
 .strip img{width:100%;height:100%;object-fit:contain;display:block}
 .gnav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:0;background:rgba(14,21,19,.7);color:#fff;font-size:24px;display:grid;place-items:center}
 .gnav.prev{left:8px}.gnav.next{right:8px}
-.gcount{position:absolute;right:10px;bottom:10px;padding:2px 9px;border-radius:99px;background:rgba(14,21,19,.7);color:#fff;font-size:14px;font-variant-numeric:tabular-nums}
+.gcount{position:absolute;right:10px;bottom:28px;padding:2px 9px;border-radius:99px;background:rgba(14,21,19,.7);color:#fff;font-size:14px;font-variant-numeric:tabular-nums}
 .dprice{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .dprice .tag{--hole:var(--milk);font-size:26px;padding:9px 16px 9px 30px}
 .dprice>span:last-child{color:var(--muted);font-size:16px;text-align:right}
 .dask{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
-.dprice .paid{font-size:16px}
+.dprice .paid{font-size:16px;white-space:normal}
+.dask{min-width:0}
 .dprice .setprice{min-height:46px;padding:0 14px;font-size:17px}
 .facts{margin:0;display:flex;flex-direction:column;gap:14px}
 .facts div{display:flex;flex-direction:column;gap:2px}
@@ -325,7 +331,8 @@ dialog.full[open]{display:flex;flex-direction:column}
       <button class="gnav next" id="d-next" type="button" aria-label="Next photo">&#8250;</button>
       <span class="gcount" id="d-count"></span>
     </div>
-    <div class="dprice"><span class="dask"><button class="tag" id="d-ask" type="button"></button><button class="setprice" id="d-setask" type="button">Set for-sale price</button><span class="paid" id="d-paid"></span></span><span id="d-date"></span></div>
+    <div class="sheet">
+    <div class="dprice"><span class="dask"><button class="tag" id="d-ask" type="button"></button><button class="setprice" id="d-setask" type="button">Set for-sale price</button><span class="paid" id="d-paid"></span></span><span id="d-date" hidden></span></div>
     <dl class="facts" id="d-facts"></dl>
     <div class="dacts">
       <button class="btn wide" id="d-main" type="button">Move to Booth</button>
@@ -337,6 +344,7 @@ dialog.full[open]{display:flex;flex-direction:column}
       </button>
       <button class="btn quiet" id="d-edit" type="button">Edit</button>
       <button class="btn danger" id="d-del" type="button">Delete</button>
+    </div>
     </div>
   </div></div>
 </dialog>
@@ -874,7 +882,7 @@ function fillDetail(it){
   $('d-paid').textContent=(sold?'Sold for \u00b7 ':(has?'For sale price \u00b7 ':''))+paidText(it);
   var st=stage(it);$('d-main').textContent=st==='sold'?'Sale details':(st==='booth'?'Mark as sold':'Move to Booth');
   $('d-alt').textContent=st==='sold'?'Move back to Booth':(st==='booth'?'Move back to Junkyard':'Mark as sold');$('d-alt2').hidden=st!=='sold';
-  var f='<div><dt>Now in</dt><dd>'+(st==='sold'?'Sold':(st==='booth'?'Booth':'Junkyard'))+'</dd></div>';
+  var f='<div><dt>Now in</dt><dd>'+(st==='sold'?'Sold':(st==='booth'?'Booth':'Junkyard'))+'</dd></div><div><dt>Date you got it</dt><dd>'+esc(longDate(it.date))+'</dd></div>';
   if(sold){var g=it.soldCents-(it.priceCents||0);
     f+='<div><dt>'+(g<0?'Loss':'Profit')+'</dt><dd>'+esc(money(Math.abs(g)))+'</dd></div><div><dt>Sold on</dt><dd>'+esc(longDate(it.soldDate))+'</dd></div>';
     if(has&&it.askCents>0){var x=(it.askCents-it.soldCents)/it.askCents,asked=' (asked '+money(it.askCents)+')';
